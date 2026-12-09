@@ -1,0 +1,12 @@
+# build output (dist/ is committed: the release files)
+build/
+__pycache__/
+# never commit ROMs, BIOS images or emulator state
+*.zip
+*.rom
+*.bin
+*.sta
+*.inp
+cfg/
+nvram/
+snap/
