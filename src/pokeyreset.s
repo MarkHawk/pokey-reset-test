@@ -5,7 +5,10 @@
 ;   SKCTL=0, 56 clocks, SKCTL=7, k clocks, LDA RANDOM. Main measurement.
 ; Mode B (Battlezone): RANDOM at 42, 96 and 219 or 221 clocks after SKCTL=7 (alternate
 ;   trials), 1,048,576 trials, every distinct triple counted.
-; Then the results screen, a raw-data screen (SELECT) and a rerun (START).
+; Flow: title (ui.s), the sweep, then a verdict screen with a result code, graphics and
+; music (ui.s, gfx.s, sound.s); Mode B is the optional "deep scan" (START on the verdict).
+; The measurement routines (trials, sweep, Mode B, analysis) are those of the first draft; the
+; presentation code runs only when no trial is running, with interrupts off during trials.
 ;
 ; Timing: every trial starts with INC WSYNC twice, so it always starts at the same point of a
 ; scan line; the only DMA during trials is ANTIC's memory refresh (9 cycles a line), and the
@@ -17,12 +20,21 @@
         .setcpu "6502"
         .include "hw.inc"
         .include "timing.inc"           ; tables and sled sizes, generated (RODATA)
+        .include "zp.inc"               ; presentation zero page ($40-$7F, $D4-$FF)
 
 ; ---------------------------------------------------------------- fixed memory
-SCREEN   = $3C00                        ; 40 x 24 results screen (1K aligned)
-DL_FULL  = $3FC0                        ; 32 bytes
-STATBUF  = $3B00                        ; 2 status lines (80 bytes) shown during trials
-DL_STAT  = $3B60                        ; 9 bytes
+; (needs 32K: everything from $6200 up is set up at run time, never loaded)
+SCREEN   = $6200                        ; 40 x 24 text screen
+DL_FULL  = $65C0                        ; 32 bytes, straight after it
+BAND_A   = $6600                        ; graphics band, 64 lines x 40 bytes, buffer A
+BAND_B   = $7000                        ; graphics band, buffer B (neither crosses a 4K line)
+DL_V     = $7A00                        ; title / verdict display list (under 100 bytes)
+HEADBUF  = $7A80                        ; 3 headline rows x 20
+STATBUF  = $7B00                        ; 2 status lines (80 bytes) shown during trials
+DL_STAT  = $7B60                        ; 9 bytes
+FONT     = $7C00                        ; the character set (copied from font_data)
+VDSLST   = $0200                        ; OS vectors: display list interrupt,
+VVBLKI   = $0222                        ; immediate vertical blank
 MAXENT   = 16                           ; distinct Battlezone triples kept
 VC_FIRST = 17                           ; first VCOUNT with no display DMA (line 34)
 
@@ -158,37 +170,77 @@ prog_start:
         sta GRAFP2
         sta GRAFP3
         sta GRAFM
+        jsr memcheck            ; stops here, with a message, on a 16K machine
         jsr detect
         jsr make_poly
         jsr setup_display
-run_again:
+        jsr ui_init
+        jsr title
+run_all:
+        lda #2
+        sta uistate
+        jsr scan_prepare        ; interrupts off, POKEY as v1.0 had it
         jsr do_sweep
-        jsr do_bz
         jsr analyse
+        jsr decide
+        jsr make_code
         lda #0
-        sta page
-        jsr show_full
-        jsr draw_page
-keys:
-        lda CONSOL
-        lsr a
-        bcc @start
-        lsr a
-        bcc @select
-        jmp keys
-@start:
-        jsr wait_release
-        jmp run_again
-@select:
-        jsr wait_release
-        lda page
-        eor #1
-        sta page
-        jsr draw_page
-        jmp keys
+        sta deep_done
+        lda #1
+        sta vsound
+        jmp show_verdict
 
 boot_init:
         rts
+
+; ---------------------------------------------------------------- memory check (below $4000)
+; On a 16K machine the program's upper part never loaded: say so with the machine's own
+; character set and stop. Everything this needs is in the first 16K.
+memcheck:
+        lda #$55
+        sta $7FF0
+        cmp $7FF0
+        bne @no
+        lda #$AA
+        sta $7FF0
+        cmp $7FF0
+        bne @no
+        rts
+@no:    ldx #0
+@d:     lda mc_dl, x
+        sta $0600, x
+        inx
+        cpx #9
+        bne @d
+        ldx #0
+@t:     lda mc_text, x
+        sec
+        sbc #$20
+        sta $0640, x
+        inx
+        cpx #40
+        bne @t
+        lda #$E0
+        sta CHBASE
+        lda #2
+        sta CHACTL
+        lda #0
+        sta COLBK
+        sta COLPF2
+        lda #$0E
+        sta COLPF1
+@v:     lda VCOUNT
+        cmp #124
+        bcc @v
+        lda #$00
+        sta DLISTL
+        lda #$06
+        sta DLISTH
+        lda #$22
+        sta DMACTL
+@h:     jmp @h
+mc_dl:  .byte $70, $70, $70, $42, $40, $06, $41, $00, $06
+mc_text: .byte " POKEYRESET NEEDS 32K OF MEMORY OR MORE "
 
 wait_release:
         lda CONSOL
@@ -298,15 +350,6 @@ lstep:  lda lb1                 ; in8 = bit 8 xor bit 13
 
 ; ---------------------------------------------------------------- display
 setup_display:
-        lda #$E0                ; the machine's own character set
-        sta CHBASE
-        lda #2
-        sta CHACTL
-        lda #$00
-        sta COLPF2
-        sta COLBK
-        lda #$0E
-        sta COLPF1
         ; full screen: 24 blank lines, 24 text lines
         ldx #0
         lda #$70
@@ -376,10 +419,20 @@ show_full:
 show_status:
         ldx #79
         lda #0
+        sta inv
 @c:     sta STATBUF, x
         dex
         bpl @c
         jsr wait_vblank
+        lda #>FONT              ; green on near-black, the program's own characters
+        sta CHBASE
+        lda #2
+        sta CHACTL
+        lda #HUE_GREEN
+        sta COLBK
+        sta COLPF2
+        lda #HUE_GREEN | $0C
+        sta COLPF1
         lda #<DL_STAT
         sta DLISTL
         lda #>DL_STAT
@@ -607,7 +660,7 @@ do_sweep:
         sta ptr
         lda #>STATBUF
         sta ptr + 1
-        STR "SWEEP, CLOCK"
+        jsr status_sweep
         lda #0
         sta si
 @k:     ldx si
@@ -659,22 +712,7 @@ do_sweep:
         sta sn2, x
         lda nx
         sta snx, x
-        lda #<(STATBUF + 13)    ; progress
-        sta ptr
-        lda #>(STATBUF + 13)
-        sta ptr + 1
-        lda si
-        clc
-        adc #SW_FIRST
-        sta num
-        lda #0
-        adc #0
-        sta num + 1
-        lda #0
-        sta num + 2
-        sta num + 3
-        lda #3
-        jsr putdec
+        jsr scan_progress       ; progress bar (ui.s)
         inc si
         lda si
         cmp #SW_COUNT
@@ -777,16 +815,8 @@ do_bz:
         sta oth, x
         dex
         bpl @z
-        lda #<STATBUF
-        sta ptr
-        lda #>STATBUF
-        sta ptr + 1
-        STR "BATTLEZONE MODE, TRIALS"
-        lda #<(STATBUF + 40)
-        sta ptr
-        lda #>(STATBUF + 40)
-        sta ptr + 1
-        STR "OF 1048576. START/SELECT/OPTION: STOP"
+        jsr show_status
+        jsr status_deep
 @loop:  jsr gate
         lda tr
         and #1
@@ -816,9 +846,10 @@ do_bz:
 @stop:  jmp wait_release
 
 show_trials:
-        lda #<(STATBUF + 24)
+        jsr deep_progress
+        lda #<(STATBUF + 19)
         sta ptr
-        lda #>(STATBUF + 24)
+        lda #>(STATBUF + 19)
         sta ptr + 1
         ldx #3
 @c:     lda tr, x
@@ -1276,19 +1307,10 @@ draw_page:
 draw_results:
         lda #0
         sta inv
-        PRINT 0, 0, "BATTLEZONE POKEY RESET TEST  V1.0"
+        PRINT 0, 0, "DEEP SCAN RESULTS (POKEY RESET TEST 1.0)"
         SETPTR 1, 0
-        lda ispal
-        beq @n
-        STR "PAL  "
-        jmp @m
-@n:     STR "NTSC "
-@m:     lda isxl
-        beq @o
-        STR "XL/XE"
-        jmp @s
-@o:     STR "400/800"
-@s:     PRINT 2, 0, "SWEEP 20-260 X64:"
+        jsr put_machine
+        PRINT 2, 0, "SWEEP 20-260 X64:"
         lda steady
         ldx #4
         jsr putdec_a
@@ -1340,52 +1362,7 @@ draw_results:
         sta inv
         SETPTR 6, 0
         STR " BEHAVIOUR: "
-        lda class
-        cmp #C_EXACT
-        bne @b1
-        STR "EXACT (OFFSET 0) "
-        jmp @bm
-@b1:    cmp #C_OFF
-        bne @b2
-        STR "OFFSET "
-        lda bestd
-        jsr putsd
-        STR " CLOCKS "
-        jmp @bm
-@b2:    cmp #C_EDGE
-        bne @b3
-        STR "EDGE "
-        lda edgelo
-        jsr putsd
-        STR "/"
-        lda edgelo
-        clc
-        adc #1
-        jsr putsd
-        STR " CLOCKS "
-        jmp @bm
-@b3:    cmp #C_LAG
-        bne @b4
-        STR "EMULATOR LAG, NOT A CHIP "
-        jmp @bm
-@b4:    cmp #C_FREE
-        bne @b5
-        STR "FREE-RUNNING, NO RESET "
-        jmp @bm
-@b5:    cmp #C_STATE
-        bne @b6
-        STR "OTHER START STATE "
-        ldx #2
-@q:     lda qpos, x
-        sta num, x
-        dex
-        bpl @q
-        lda #0
-        sta num + 3
-        jsr putdec_l
-        jsr space
-        jmp @bm
-@b6:    STR "NO FIT: SEE RAW DATA "
+        jsr put_class
 @bm:    lda #0
         sta inv
         SETPTR 7, 0
@@ -1589,7 +1566,56 @@ draw_results:
         jsr space
         lda #0
         sta inv
-        PRINT 23, 0, "START: RUN AGAIN   SELECT: RAW DATA"
+        rts
+
+; put_class: the behaviour's name at ptr (results and verdict screens)
+put_class:
+        lda class
+        cmp #C_EXACT
+        bne @b1
+        STR "EXACT (OFFSET 0) "
+        rts
+@b1:    cmp #C_OFF
+        bne @b2
+        STR "OFFSET "
+        lda bestd
+        jsr putsd
+        STR " CLOCKS "
+        rts
+@b2:    cmp #C_EDGE
+        bne @b3
+        STR "EDGE "
+        lda edgelo
+        jsr putsd
+        STR "/"
+        lda edgelo
+        clc
+        adc #1
+        jsr putsd
+        STR " CLOCKS "
+        rts
+@b3:    cmp #C_LAG
+        bne @b4
+        STR "EMULATOR LAG, NOT A CHIP "
+        rts
+@b4:    cmp #C_FREE
+        bne @b5
+        STR "FREE-RUNNING, NO RESET "
+        rts
+@b5:    cmp #C_STATE
+        bne @b6
+        STR "OTHER START STATE "
+        ldx #2
+@q:     lda qpos, x
+        sta num, x
+        dex
+        bpl @q
+        lda #0
+        sta num + 3
+        jsr putdec_l
+        jsr space
+        rts
+@b6:    STR "NO FIT: SEE RAW DATA "
         rts
 
 ; temp1_of: A = halving read (angle from sv1+76); temp1_ab: A = angle read, r3v = halving read
@@ -1729,7 +1755,7 @@ swap_xy:
 draw_raw:
         lda #0
         sta inv
-        PRINT 0, 0, "RAW SWEEP: MAIN VALUE, CLOCK 20-260"
+        PRINT 0, 0, "RAW DATA, FOR THE CURIOUS: CLOCK 20-260"
         lda #0
         sta didx                ; sweep index
         lda #1
@@ -1846,8 +1872,11 @@ draw_raw:
         jsr puthex
         lda crcn
         jsr puthex
-        PRINT 23, 0, "START: RUN AGAIN   SELECT: RESULTS"
         rts
+
+        .include "ui.s"
+        .include "gfx.s"
+        .include "sound.s"
 
 ; ---------------------------------------------------------------- constants
         .segment "RODATA"
@@ -1882,3 +1911,15 @@ decbuf: .res 10
 opts:   .res 12
 scratch_line: .res 12
 seen:   .res 32
+fx0:    .res 32                 ; explosion fragments (gfx.s)
+fy0:    .res 32
+fx1:    .res 32
+fy1:    .res 32
+fvx:    .res 32
+fvy:    .res 32
+falive: .res 32
+codebuf: .res 14                ; result code characters
+dl_c0:  .res 24                 ; colours per display list interrupt
+dl_c1:  .res 24
+rowlum: .res 12                 ; brightness of each text row
+hmodes: .res 3                  ; ANTIC mode of each headline row

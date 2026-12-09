@@ -7,6 +7,7 @@ GRAFP2  = $D00F
 GRAFP3  = $D010
 GRAFM   = $D011
 PAL     = $D014         ; read: bits 1-3 clear on PAL machines, set on NTSC
+COLPF0  = $D016
 COLPF1  = $D017
 COLPF2  = $D018
 COLBK   = $D01A
@@ -15,9 +16,13 @@ GRACTL  = $D01D
 CONSOL  = $D01F         ; read: bit 0 START, 1 SELECT, 2 OPTION (0 = pressed)
 
 ; POKEY
+AUDF1   = $D200
 AUDC1   = $D201
+AUDF2   = $D202
 AUDC2   = $D203
+AUDF3   = $D204
 AUDC3   = $D205
+AUDF4   = $D206
 AUDC4   = $D207
 AUDCTL  = $D208
 RANDOM  = $D20A
