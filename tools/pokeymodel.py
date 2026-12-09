@@ -254,7 +254,7 @@ def crc16(data):
             c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
     return c
 
-def sweep(path):
+def sweep(path, machine=()):
     ks, main, cnt, alt, altn, oth = read_sweep(path)
     n = len(ks)
     print(f'{path}: {n} clocks ({ks[0]}-{ks[-1]})')
@@ -314,10 +314,127 @@ def sweep(path):
         print(f'  Battlezone reads from the sweep: 42 ${main[42]:02X}, 96 ${a:02X}, 219 ${h[0]:02X}, 221 ${h[1]:02X}; '
               f'TEMP1 (INTCT bit 6 set) ${t[0]:02X} / ${t[1]:02X}' +
               ('  << DANGEROUS ($88)' if any(d) else '  (not dangerous)'))
+    if ks == list(range(20, 261)):
+        f = atari_fields(ks, main, cnt, alt, altn)
+        m = [x.upper() for x in machine]
+        f['pal'] = 1 if 'PAL' in m else 0
+        f['xl'] = 0 if '800' in m or '400' in m or '400/800' in m else 1
+        c = code_encode(f)
+        print(f'  result code for {"PAL" if f["pal"] else "NTSC"} {"XL/XE" if f["xl"] else "400/800"}: '
+              f'{c[:5]}-{c[5:10]}-{c[10:]} ({VERDICTS[verdict_of(f)]})')
+
+def atari_fields(ks, main, cnt, alt, altn):
+    """The program's own analysis (src/pokeyreset.s, analyse), step for step, for the code."""
+    n = len(ks)
+    varied = sum(1 for k in ks if cnt[k] < 64)
+    fits = {d: sum(1 for k in ks if main[k] == rnd(k + d)) for d in range(-16, 17)}
+    bestd = -16
+    for d in range(-16, 17):
+        if fits[d] > fits[bestd]: bestd = d
+    bestm = fits[bestd]
+    f = {'version': 1, 'varied': varied, 'bestm': bestm, 'param': bestd}
+    if bestm >= 229:
+        edge = None
+        for d in (bestd + 1, bestd - 1):
+            for k in ks:
+                if altn[k] and alt[k] == rnd(k + d): edge = bestd if d == bestd + 1 else bestd - 1
+        if edge is not None: f['class'], f['param'] = 2, edge
+        else: f['class'] = 0 if bestd == 0 else 1
+    elif len(set(main[k] for k in ks)) <= 40:
+        f['class'], f['param'] = 3, len(set(main[k] for k in ks))
+    elif varied >= 121:
+        f['class'], f['param'] = 4, 0
+    else:
+        q = None
+        for pos in range(N17 - 1):          # first state whose first 21 clocks match and 229+ in all
+            if rnd(pos) != main[ks[0]]: continue
+            seq = [rnd(pos + i) for i in range(n)]
+            if seq[:21] != [main[k] for k in ks[:21]]: continue
+            if sum(1 for i, k in enumerate(ks) if seq[i] == main[k]) >= 229:
+                q = (pos - 20) % N17; break
+        if q is None: f['class'], f['param'] = 6, bestd
+        else: f['class'], f['param'] = 5, q
+    a = main[96]; h = (main[219], main[221])
+    if (a & 0x0F) == 3 and ((h[0] | h[1]) & 1):
+        f['danger'] = 2
+    else:
+        angles = [main[96]] + ([alt[96]] if altn[96] else [])
+        halves = [main[219], main[221]] + ([alt[219]] if altn[219] else []) + ([alt[221]] if altn[221] else [])
+        f['danger'] = 1 if any((x & 0x0F) == 3 and (y & 1) for x in angles for y in halves) else 0
+    f['crcv'] = crc16([main[k] for k in ks])
+    f['param'] &= 0x1FFFF
+    return f
+
+# ---------- --code: the result code on pokeyreset's verdict screen ----------
+CODE_ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'      # no 0, O, 1 or I
+CLASSES = ['exact (offset 0)', 'fixed offset', 'edge', 'emulator lag', 'free-running',
+           'other start state', 'no fit']
+VERDICTS = {0: 'INNOCENT', 1: 'MATCH', 2: 'RARE', 3: 'EMULATOR'}
+CODE_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
+               ('varied', 8), ('bestm', 8), ('crcv', 16)]
+
+def code_check(bits58):
+    """CRC-16/CCITT-FALSE of the 58 data bits and 6 zero bits (8 bytes), low 12 bits."""
+    v = bits58 << 6
+    return crc16([(v >> (8 * i)) & 0xFF for i in range(7, -1, -1)]) & 0xFFF
+
+def code_encode(f):
+    v = 0
+    for name, n in CODE_FIELDS:
+        v = (v << n) | (f[name] & ((1 << n) - 1))
+    v = (v << 12) | code_check(v)
+    return ''.join(CODE_ALPHA[(v >> (5 * (13 - i))) & 31] for i in range(14))
+
+def verdict_of(f):
+    if f['class'] == 3: return 3
+    if f['danger']: return 1
+    return 0 if f['class'] in (0, 1) else 2
+
+def code_decode(text):
+    t = ''.join(ch for ch in text.upper() if ch.isalnum())
+    bad = [ch for ch in t if ch not in CODE_ALPHA]
+    if bad:
+        hint = {'0': 'O or 0 are never used (perhaps D or Q?)', 'O': 'O or 0 are never used (perhaps D or Q?)',
+                '1': '1 or I are never used (perhaps L or J?)', 'I': '1 or I are never used (perhaps L or J?)'}
+        raise ValueError('not in the code alphabet: ' + ', '.join(f'{c} ({hint.get(c, "")})' for c in bad))
+    if len(t) != 14:
+        raise ValueError(f'a code has 14 characters, this has {len(t)}')
+    v = 0
+    for ch in t: v = (v << 5) | CODE_ALPHA.index(ch)
+    chk, data = v & 0xFFF, v >> 12
+    f, x = {}, data
+    for name, n in reversed(CODE_FIELDS):
+        f[name] = x & ((1 << n) - 1); x >>= n
+    f['ok'] = chk == code_check(data)
+    p = f['param']
+    f['signed'] = p - (1 << 17) if p & 0x10000 else p
+    return f
+
+def code_report(text):
+    f = code_decode(text)
+    print(f'code {text.upper()}: check ' + ('OK' if f['ok'] else 'FAILED (a character is wrong)'))
+    if f['version'] != 1: print(f'  unknown version {f["version"]}')
+    c = f['class']
+    what = CLASSES[c] if c < len(CLASSES) else f'class {c}?'
+    if c in (0, 1, 6): what += f', best offset {f["signed"]:+d} clocks'
+    elif c == 2: what += f' between {f["signed"]:+d} and {f["signed"] + 1:+d} clocks'
+    elif c == 3: what += f': {f["param"]} distinct values in 241 clocks'
+    elif c == 5: what += f': index {f["param"]}'
+    print(f'  behaviour: {what}; {f["bestm"]} of 241 clocks fit at that offset')
+    print(f'  {f["varied"]} of 241 clocks varied; danger ' + ['none', 'sometimes TEMP1=$88', 'always TEMP1=$88 (bit 6 starts)', '?'][f['danger']])
+    print(f'  machine: {"PAL" if f["pal"] else "NTSC"} {"XL/XE" if f["xl"] else "400/800"}; sweep code V-{f["crcv"]:04X}')
+    print(f'  verdict screen: {VERDICTS[verdict_of(f)]}')
+    return f
 
 if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == '--sweep':
-        sweep(sys.argv[2])
+        sweep(sys.argv[2], sys.argv[3:])
+    elif len(sys.argv) > 2 and sys.argv[1] == '--code':
+        try:
+            f = code_report(''.join(sys.argv[2:]))
+        except ValueError as e:
+            sys.exit(f'code {" ".join(sys.argv[2:])}: {e}')
+        sys.exit(0 if f['ok'] else 1)
     elif len(sys.argv) > 1 and sys.argv[1] == '--identify':
         v = [int(x, 16) for x in sys.argv[2:5]]
         cyc = tuple(int(x) for x in sys.argv[5:8]) if len(sys.argv) >= 8 else (42, 96, 221)
