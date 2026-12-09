@@ -1,31 +1,42 @@
--- mame_check.lua: run pokeyreset in MAME (a800 / a800xl), save both result screens and the
--- sweep data, then exit. See tools/mame_check.sh. Uses only the program's own memory.
---   PRT_OUT  folder for sweep.txt, bz.txt and timing.txt (snapshots go to -snapshot_directory)
+-- mame_check.lua: run pokeyreset in MAME, save its screens and data, then exit.
+-- See tools/mame_check.sh. Reads only the program's own memory; presses the console keys.
+--   PRT_OUT   folder for sweep.txt, bz.txt, code.txt and timing.txt (snapshots: -snapshot_directory)
+--   PRT_LBL   build/pokeyreset.lbl
+--   PRT_MODE  "full" (title, verdict, raw data, deep scan, results) or "verdict" (stop after the
+--             raw data page)
+--   PRT_HOLD  frames to wait on the verdict screen before its snapshot (default 300)
+--   PRT_EXTRA more verdict snapshots, at these frame counts (for example "120,190")
 local out = os.getenv("PRT_OUT") or "."
+local mode = os.getenv("PRT_MODE") or "full"
+local hold_v = tonumber(os.getenv("PRT_HOLD") or "300")
+local extra = {}                -- PRT_EXTRA: more verdict snapshots, at these frame counts
+for n in (os.getenv("PRT_EXTRA") or ""):gmatch("%d+") do extra[tonumber(n)] = true end
 local mem = manager.machine.devices[":maincpu"].spaces["program"]
 local function rd(a) return mem:read_u8(a) end
 local function now() return manager.machine.time:as_double() end
 
--- addresses from build/pokeyreset.lbl and the zero-page map in src/pokeyreset.s
 local A = {}
 for ln in io.lines(os.getenv("PRT_LBL")) do
   local a, n = ln:match("al%s+(%x+)%s+%.(%S+)")
   if a then A[n] = tonumber(a, 16) end
 end
-local SCREEN, STATBUF = 0x3C00, 0x3B00
-local TR, NENT = 0x9D, 0xA5
+-- zero page (src/pokeyreset.s, src/zp.inc)
+local UISTATE, TR, NENT, VERDICT, DEEP = 0x3E, 0x9D, 0xA5, 0x58, 0xE9
+local CLASS, BESTD, BESTM, VARIED, DANGER, ISPAL, ISXL = 0xAF, 0xAB, 0xAC, 0xAE, 0xC0, 0x9B, 0x9C
 
-local select_field
+local keys = {}
 for _, port in pairs(manager.machine.ioport.ports) do
   for name, f in pairs(port.fields) do
-    if name:match("Select$") then select_field = f end
+    for _, k in ipairs({"Start", "Select", "Option"}) do
+      if name:match(k .. "$") then keys[k] = f end
+    end
   end
 end
 
-local stage, t_bz, t_res, hold = 0, nil, nil, 0
 local tl = io.open(out .. "/timing.txt", "w")
 local function log(s) tl:write(string.format("%10.3f %s\n", now(), s)); tl:flush() end
-log("start" .. (select_field and "" or " (no Select key found)"))
+log("start; keys found: " .. (keys.Start and "Start " or "") .. (keys.Select and "Select " or "") ..
+    (keys.Option and "Option" or ""))
 
 local function dump()
   local f = io.open(out .. "/sweep.txt", "w")
@@ -35,6 +46,17 @@ local function dump()
       rd(A.sv2 + i), rd(A.sn2 + i), rd(A.snx + i)))
   end
   f:close()
+  local c = io.open(out .. "/code.txt", "w")
+  local code = ""
+  for i = 0, 13 do code = code .. string.char(rd(A.codebuf + i)) end
+  local bd = rd(BESTD); if bd > 127 then bd = bd - 256 end
+  c:write(string.format("code %s\nverdict %d class %d bestd %d bestm %d varied %d danger %d pal %d xl %d\n",
+    code, rd(VERDICT), rd(CLASS), bd, rd(BESTM), rd(VARIED), rd(DANGER), rd(ISPAL), rd(ISXL)))
+  c:close()
+  log("code " .. code)
+end
+
+local function dump_bz()
   local b = io.open(out .. "/bz.txt", "w")
   local tr = rd(TR) + 256 * rd(TR + 1) + 65536 * rd(TR + 2) + 16777216 * rd(TR + 3)
   b:write(string.format("trials %d\n", tr))
@@ -46,18 +68,43 @@ local function dump()
   b:close()
 end
 
+-- a script of steps; each waits for a condition, then acts
+local step, t, pressed = 1, 0, nil
+local function press(k) if keys[k] then keys[k]:set_value(1); pressed = k end end
+local function snap(what) manager.machine.video:snapshot(); log("snapshot " .. what) end
+local steps = {
+  function() if rd(UISTATE) == 1 then t = t + 1 end; if t == 150 then snap("title"); return true end end,
+  function() if rd(UISTATE) == 2 then log("scan starts"); t = 0; return true end end,
+  function() if rd(UISTATE) == 3 then log("verdict " .. rd(VERDICT)); dump(); t = 0; return true end end,
+  function()
+    t = t + 1
+    if extra[t] then snap("verdict at frame " .. t) end
+    if t == hold_v then snap("verdict"); press("Select"); t = 0; return true end
+  end,
+  function() if rd(UISTATE) == 4 then t = t + 1 end; if t == 60 then snap("raw data"); return true end end,
+  function()
+    if mode ~= "full" then return true end
+    press("Select"); t = 0; return true
+  end,
+  function()
+    if mode ~= "full" then return true end
+    if rd(UISTATE) == 3 then t = t + 1 end
+    if t == 30 then press("Start"); log("deep scan"); return true end
+  end,
+  function()
+    if mode ~= "full" then return true end
+    if rd(UISTATE) == 4 and rd(DEEP) == 1 then t = t + 1 end
+    if t == 60 then log("deep scan results"); dump_bz(); snap("deep scan results"); return true end
+  end,
+  function() tl:close(); manager.machine:exit(); return true end,
+}
+
+local release_in = 0
 emu.register_frame_done(function()
-  if stage == 0 and rd(STATBUF) == 0x22 then        -- "BATTLEZONE MODE" on the status line
-    t_bz = now(); log("sweep done, Battlezone mode starts"); stage = 1
-  elseif stage <= 1 and rd(SCREEN + 23 * 40) == 0x33 and rd(SCREEN) == 0x22 then
-    t_res = now(); log("results screen"); dump(); stage = 2; hold = 0
-  elseif stage == 2 then
-    hold = hold + 1
-    if hold == 30 then manager.machine.video:snapshot(); log("snapshot results") end
-    if hold == 40 and select_field then select_field:set_value(1) end
-    if hold == 50 and select_field then select_field:clear_value() end
-    if hold == 120 then manager.machine.video:snapshot(); log("snapshot raw data"); stage = 3 end
-  elseif stage == 3 then
-    tl:close(); manager.machine:exit()
+  if pressed then
+    release_in = release_in + 1
+    if release_in == 8 then keys[pressed]:clear_value(); pressed = nil; release_in = 0 end
+    return
   end
+  if steps[step] and steps[step]() then step = step + 1 end
 end)
