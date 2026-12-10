@@ -18,3 +18,4 @@ scratch/
 *.wav
 *.mp4
 !media/match-example.mp4
+*.mp3
