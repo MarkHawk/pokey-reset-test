@@ -276,7 +276,7 @@ v_harm: ldy m_note + 2
         ldx #2
         rts
 
-; BASS: bouncing octave eighths, or a cannon (noise with a fast decay)
+; BASS: bouncing octave eighths, a cannon (noise with a fast decay) or a deep explosion (slow decay)
 v_bass: lda m_note + 4
         bne @n
         lda #0
@@ -284,6 +284,8 @@ v_bass: lda m_note + 4
         rts
 @n:     cmp #TUNE_CANNON
         beq @boom
+        cmp #TUNE_DEEP
+        beq @deep
         sec
         sbc #TUNE_B8_LO
         tay
@@ -312,6 +314,25 @@ v_bass: lda m_note + 4
         ldy #15
 @bt:    lda env_cannon, y
         ora #$80                ; 17-bit poly noise
+        sta AUDC4
+        ldx #4
+        rts
+@deep:  lda m_pos + 4           ; deep explosion: starts low, sinks further, fades over 64 ticks
+        asl a
+        bcs @dff
+        adc #$70
+        bcc @df
+@dff:   lda #$FF
+@df:    sta AUDF4
+        lda m_pos + 4
+        lsr a
+        lsr a
+        cmp #16
+        bcc @dt
+        lda #15
+@dt:    tay
+        lda env_cannon, y
+        ora #$80
         sta AUDC4
         ldx #4
         rts
