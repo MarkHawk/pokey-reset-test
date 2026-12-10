@@ -320,6 +320,10 @@ def sweep(path, machine=()):
         f['pal'] = 1 if 'PAL' in m else 0
         f['xl'] = 0 if '800' in m or '400' in m or '400/800' in m else 1
         c = code_encode(f)
+        v = verdict_of(f)
+        wob = v == 2 or (v != 3 and any(cnt[k] < 64 for k in list(range(90, 101)) + list(range(215, 226))))
+        print('  verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): ' +
+              ('yes' if wob else 'no'))
         print(f'  result code for {"PAL" if f["pal"] else "NTSC"} {"XL/XE" if f["xl"] else "400/800"}: '
               f'{c[:5]}-{c[5:10]}-{c[10:]} ({VERDICTS[verdict_of(f)]})')
 
@@ -371,19 +375,39 @@ CLASSES = ['exact (offset 0)', 'fixed offset', 'edge', 'emulator lag', 'free-run
            'other start state', 'no fit']
 VERDICTS = {0: 'INNOCENT', 1: 'MATCH', 2: 'RARE', 3: 'EMULATOR'}
 CODE_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
-               ('varied', 8), ('bestm', 8), ('crcv', 16)]
+               ('varied', 8), ('bestm', 8), ('crcv', 16)]                       # quick code, 14 characters
+CODE2_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
+                ('crcv', 16), ('complete', 1), ('trialsk', 10), ('n88', 15)]   # after a deep scan, 16
+DEEP_TRIALS = 1 << 20
 
-def code_check(bits58):
-    """CRC-16/CCITT-FALSE of the 58 data bits and 6 zero bits (8 bytes), low 12 bits."""
-    v = bits58 << 6
-    return crc16([(v >> (8 * i)) & 0xFF for i in range(7, -1, -1)]) & 0xFFF
+def code_check(data, nbits):
+    """CRC-16/CCITT-FALSE of the data bits padded with zeros to whole bytes, low 12 bits."""
+    nbytes = (nbits + 7) // 8
+    v = data << (8 * nbytes - nbits)
+    return crc16([(v >> (8 * i)) & 0xFF for i in range(nbytes - 1, -1, -1)]) & 0xFFF
+
+def _pack(f, fields):
+    v, n = 0, 0
+    for name, w in fields:
+        v = (v << w) | (f[name] & ((1 << w) - 1)); n += w
+    return v, n
 
 def code_encode(f):
-    v = 0
-    for name, n in CODE_FIELDS:
-        v = (v << n) | (f[name] & ((1 << n) - 1))
-    v = (v << 12) | code_check(v)
+    """The quick code (14 characters) the verdict screen shows after the sweep."""
+    v, n = _pack(dict(f, version=1), CODE_FIELDS)
+    v = (v << 12) | code_check(v, n)
     return ''.join(CODE_ALPHA[(v >> (5 * (13 - i))) & 31] for i in range(14))
+
+def n88_field(count):
+    return count if count < 1 << 14 else (1 << 14) | (count >> 7)
+
+def code2_encode(f, trials, n88):
+    """The combined code (16 characters) after a deep scan of `trials` trials, n88 of them TEMP1=$88."""
+    g = dict(f, version=2, complete=int(trials >= DEEP_TRIALS),
+             trialsk=1023 if trials >= DEEP_TRIALS else trials >> 10, n88=n88_field(n88))
+    v, n = _pack(g, CODE2_FIELDS)
+    v = (v << 12) | code_check(v, n)
+    return ''.join(CODE_ALPHA[(v >> (5 * (15 - i))) & 31] for i in range(16))
 
 def verdict_of(f):
     if f['class'] == 3: return 3
@@ -397,31 +421,48 @@ def code_decode(text):
         hint = {'0': 'O or 0 are never used (perhaps D or Q?)', 'O': 'O or 0 are never used (perhaps D or Q?)',
                 '1': '1 or I are never used (perhaps L or J?)', 'I': '1 or I are never used (perhaps L or J?)'}
         raise ValueError('not in the code alphabet: ' + ', '.join(f'{c} ({hint.get(c, "")})' for c in bad))
-    if len(t) != 14:
-        raise ValueError(f'a code has 14 characters, this has {len(t)}')
+    if len(t) not in (14, 16):
+        raise ValueError(f'a code has 14 characters (16 after a deep scan), this has {len(t)}')
+    fields = CODE_FIELDS if len(t) == 14 else CODE2_FIELDS
     v = 0
     for ch in t: v = (v << 5) | CODE_ALPHA.index(ch)
     chk, data = v & 0xFFF, v >> 12
-    f, x = {}, data
-    for name, n in reversed(CODE_FIELDS):
+    f, x = {'length': len(t)}, data
+    for name, n in reversed(fields):
         f[name] = x & ((1 << n) - 1); x >>= n
-    f['ok'] = chk == code_check(data)
+    f['ok'] = chk == code_check(data, sum(n for _, n in fields))
     p = f['param']
     f['signed'] = p - (1 << 17) if p & 0x10000 else p
+    if len(t) == 16:
+        f['trials'] = DEEP_TRIALS if f['complete'] else f['trialsk'] << 10
+        f['n88_count'] = f['n88'] if f['n88'] < 1 << 14 else (f['n88'] & 0x3FFF) << 7
+        f['n88_exact'] = f['n88'] < 1 << 14
     return f
 
 def code_report(text):
     f = code_decode(text)
     print(f'code {text.upper()}: check ' + ('OK' if f['ok'] else 'FAILED (a character is wrong)'))
-    if f['version'] != 1: print(f'  unknown version {f["version"]}')
+    want = 1 if f['length'] == 14 else 2
+    if f['version'] != want: print(f'  unknown version {f["version"]} for a {f["length"]}-character code')
     c = f['class']
     what = CLASSES[c] if c < len(CLASSES) else f'class {c}?'
     if c in (0, 1, 6): what += f', best offset {f["signed"]:+d} clocks'
     elif c == 2: what += f' between {f["signed"]:+d} and {f["signed"] + 1:+d} clocks'
     elif c == 3: what += f': {f["param"]} distinct values in 241 clocks'
     elif c == 5: what += f': index {f["param"]}'
-    print(f'  behaviour: {what}; {f["bestm"]} of 241 clocks fit at that offset')
-    print(f'  {f["varied"]} of 241 clocks varied; danger ' + ['none', 'sometimes TEMP1=$88', 'always TEMP1=$88 (bit 6 starts)', '?'][f['danger']])
+    if f['length'] == 14:
+        print(f'  quick scan (sweep) only: complete')
+        print(f'  behaviour: {what}; {f["bestm"]} of 241 clocks fit at that offset')
+        print(f'  {f["varied"]} of 241 clocks varied; danger ' + ['none', 'sometimes TEMP1=$88', 'always TEMP1=$88 (bit 6 starts)', '?'][f['danger']])
+    else:
+        print(f'  sweep: behaviour: {what}; danger ' + ['none', 'sometimes TEMP1=$88', 'always TEMP1=$88 (bit 6 starts)', '?'][f['danger']])
+        if f['complete']:
+            print(f'  deep scan: complete, {DEEP_TRIALS:,} trials')
+        else:
+            print(f'  deep scan: INCOMPLETE (stopped early): {f["trials"]:,} to {f["trials"] + 1023:,} of {DEEP_TRIALS:,} trials')
+        n = f['n88_count']
+        print(f'  deep scan TEMP1=$88 (score corrupting) trials: ' +
+              (f'{n:,}' if f['n88_exact'] else f'{n:,} to {n + 127:,}'))
     print(f'  machine: {"PAL" if f["pal"] else "NTSC"} {"XL/XE" if f["xl"] else "400/800"}; sweep code V-{f["crcv"]:04X}')
     print(f'  verdict screen: {VERDICTS[verdict_of(f)]}')
     return f
