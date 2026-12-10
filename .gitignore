@@ -10,3 +10,11 @@ __pycache__/
 cfg/
 nvram/
 snap/
+# run output, scratch and raw recordings (the one release video is kept)
+out/
+scratch/
+*.mng
+*.avi
+*.wav
+*.mp4
+!media/match-example.mp4
