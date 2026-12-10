@@ -50,6 +50,10 @@ them are not real results.
 | <img src="media/verdict-rare.png" width="400" alt="Example: RARE CHIP! PLEASE POST IT!, on amber"> | **RARE CHIP!** (amber). Your chip does something we haven't seen yet. It doesn't match the trait, but it shows how real chips differ. Please post it. (Example build.) |
 | <img src="media/verdict-emulator.png" width="400" alt="EMULATOR DETECTED, as MAME shows it"> | **EMULATOR DETECTED.** You ran it in an emulator whose POKEY doesn't work clock by clock, so the test can't see anything. Emulator authors: the code is there for you to compare. (A real result, from MAME 0.285.) |
 
+**In Altirra?** Altirra shows MATCH because of how it models POKEY after a reset; only real
+hardware counts. See the write-up's
+[Altirra note](https://github.com/MarkHawk/battlezone-score-bug/blob/main/docs/altirra-check.md).
+
 Every verdict screen shows:
 
 - **RESULT CODE**, for example `B222C-23WBB-QF6B`: 14 letters and digits. They never include 0,
