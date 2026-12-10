@@ -240,11 +240,18 @@ the background is the darkest shade of each screen's colour (near-black green, a
 than pure black.
 
 Music: Tchaikovsky, *1812 Overture* (1880). It's a chiptune arrangement for POKEY, written for this
-program (`tools/mktune.py`), of the hymn the brass play in the finale, with bells and cannons. The
-lead is a 16-bit pure tone with an envelope and vibrato. Chords are fast arpeggios, the bass
-bounces in octaves, and the cannons are noise bursts. It runs from the vertical blank interrupt in
+program (`tools/mktune.py`), of the coda where the cannons fire. Over the cannons the orchestra
+plays the first eight bars of Lvov's anthem "God Save the Tsar" (1833) in E flat; here it is played
+low, two octaves below the written melody and doubled an octave higher, with the 11 cannon shots on
+the beats where they fall in a reference recording, then an E flat chord with bells, and on a
+MATCH a deep explosion to finish (18.9 s in all); the other verdicts play the first two bars and the
+chord. The lead is a 16-bit pure tone with an envelope and
+vibrato, the second voice doubles it, the bass plays the root, and the cannons and the explosion are
+noise bursts. It runs from the vertical blank interrupt in
 1/50 s ticks; NTSC machines skip every sixth frame, so it plays at the same speed on PAL and NTSC.
-In MAME the tune lasts 11.3 s on both, and every note of the hymn's melody was checked for pitch in the recordings.
+In MAME the MATCH tune lasts 18.8 s on NTSC and on PAL (18.9 s in the score, the explosion's
+last moments being silent), and all 22 of its lead notes were checked for pitch in the recordings
+on both.
 
 ### Building it yourself
 
