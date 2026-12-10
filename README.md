@@ -96,11 +96,11 @@ little as it warms up, and this is the way to see it.
 **One photo of the verdict screen is enough; if you ran the Deep Scan, add a second photo of its
 results screen.** Then, whichever is easiest for you:
 
-- **Reply in the forum thread** with your photo (and the code, typed, if you like).
 - **Open a GitHub issue** with the [result form](../../issues/new?template=result.yml). It asks
   for the code, whether you ran the deep scan (cold or warm), your machine and how you loaded the
   program, and takes your photos.
 - **Post in the GitHub discussion** for this project, if it's open.
+- **A forum thread is coming soon**; once it's up, you can reply there with your photo instead.
 
 Your machine model and PAL or NTSC help. The markings on the POKEY chip (a 40-pin chip, usually
 C012294) help too, but **only if your case is already open**: please don't open your machine just
