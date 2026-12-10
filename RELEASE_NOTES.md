@@ -1,4 +1,4 @@
-# The Battlezone Bug Hunt (pokeyreset) v0.9 (pre-release)
+# The Battlezone Bug Hunt (pokeyreset) v1.0 preview (pre-release)
 
 **Preview: tested in MAME only; first real-hardware results wanted.** It has not yet run on
 Altirra or on a real machine.
@@ -8,9 +8,8 @@ POKEY returns from RANDOM after the reset sequence the arcade game Battlezone (1
 start, and says on screen whether that chip could have caused Battlezone's million-point score bug.
 See README.md.
 
-The program itself still says "V1.0" on its title screen and "1.0" on the deep scan results
-screen: these files are the builds that went through the checks below, and were not rebuilt just
-to change that text. The next build will carry the right number.
+These are the version 1.0 builds (the title screen says V1.0), released as a preview until
+results from real machines come in. They are the exact files that went through the checks below.
 
 ## Release files
 
