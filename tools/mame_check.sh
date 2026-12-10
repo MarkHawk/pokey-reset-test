@@ -11,7 +11,8 @@ shift 2; [ $# -gt 0 ] && shift
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 export PRT_OUT="$out" PRT_LBL="${LBL:-$here/build/pokeyreset.lbl}" PRT_MODE="$mode"
 cd "$out"
-mame "$sys" -rompath "${ATARI_ROMS:?set ATARI_ROMS to the folder holding your own $sys.zip}" \
+dbg=""; [ "$mode" = reset ] && dbg="-debug -debugger none"   # reset mode jumps from a breakpoint
+mame "$sys" $dbg -rompath "${ATARI_ROMS:?set ATARI_ROMS to the folder holding your own $sys.zip}" \
   -flop1 "${ATR:-$here/dist/pokeyreset.atr}" -video none -sound none -nothrottle -skip_gameinfo \
   -cfg_directory "$out/cfg" -nvram_directory "$out/nvram" -snapshot_directory "$out/snap" \
   -seconds_to_run 1500 -autoboot_script "$here/tools/mame_check.lua" "$@" >"$out/mame.log" 2>&1

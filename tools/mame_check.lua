@@ -24,7 +24,8 @@ local hold_v = tonumber(os.getenv("PRT_HOLD") or "300")
 local stop_at = tonumber(os.getenv("STOP_AT") or "200000")
 local extra = {}
 for n in (os.getenv("PRT_EXTRA") or ""):gmatch("%d+") do extra[tonumber(n)] = true end
-local mem = manager.machine.devices[":maincpu"].spaces["program"]
+local cpu = manager.machine.devices[":maincpu"]
+local mem = cpu.spaces["program"]
 local function rd(a) return mem:read_u8(a) end
 local function now() return manager.machine.time:as_double() end
 
@@ -39,6 +40,7 @@ local CLASS, BESTD, BESTM, VARIED, DANGER, ISPAL, ISXL = 0xAF, 0xAB, 0xAC, 0xAE,
 local SI, DFULL, WOBBLE, LAGN = 0x8A, 0xFA, 0x3D, 0xC6
 
 local keys, kbd, rst = {}, nil, nil
+local rst_to = nil            -- RESET pending: the address to send the CPU to
 for tag, port in pairs(manager.machine.ioport.ports) do
   for name, f in pairs(port.fields) do
     for _, k in ipairs({"Start", "Select", "Option"}) do
@@ -137,14 +139,12 @@ local function press(k, frames)
   elseif k == "Reset" then
     -- MAME has no System Reset input for these machines (and soft_reset restarts this script),
     -- so do what the key does: on an XL/XE a 6502 reset (through the $FFFC vector); on a
-    -- 400/800 the OS warm start that its reset NMI leads to (WARMSV, $E474).
-    local cpu = manager.machine.devices[":maincpu"]
+    -- 400/800 the OS warm start that its reset NMI leads to (WARMSV, $E474). The jump is made
+    -- from a debugger breakpoint, at an instruction boundary (writing PC between frames is not
+    -- safe on this CPU core); the frame callback re-arms it until it fires.
     local xl = rd(ISXL) == 1
-    local to = xl and (rd(0xFFFC) + 256 * rd(0xFFFD)) or 0xE474
-    cpu.state["SP"].value = 0x1FF          -- MAME keeps the stack page in SP: $01FF, not $FF
-    cpu.state["P"].value = cpu.state["P"].value | 4
-    cpu.state["PC"].value = to
-    log(string.format("RESET as the key does it: %s, PC=$%04X", xl and "6502 reset vector" or "OS warm start", to))
+    rst_to = xl and (rd(0xFFFC) + 256 * rd(0xFFFD)) or 0xE474
+    log(string.format("RESET as the key does it: %s, PC=$%04X", xl and "6502 reset vector" or "OS warm start", rst_to))
   end
 end
 local function snap(what) manager.machine.video:snapshot(); log("snapshot " .. what) end
@@ -297,6 +297,17 @@ end)
 
 local release_in = 0
 emu.register_frame_done(function()
+  if rst_to then
+    local pc = cpu.state["PC"].value
+    if rd(UISTATE) == 0x77 then             -- the OS has not cleared the marker yet
+      if pc < 0xC000 then                     -- still in the program: a breakpoint where it is now
+        manager.machine.debugger:command(string.format(
+          "bpset %x,1,{do b@3e=0; do pc=%x; do sp=1ff; do p=p|4; bpclear; g}", pc, rst_to))
+      end                                     -- (in the OS ROM: taken, or an interrupt; wait)
+      return
+    end
+    rst_to = nil
+  end
   if pressed then
     release_in = release_in + 1
     if release_in == hold then pressed:clear_value(); pressed = nil; release_in = 0 end
