@@ -1,5 +1,7 @@
 # The Battlezone Bug Hunt: a POKEY test for Atari 8-bit computers
 
+**Preview: tested in MAME only; first real-hardware results wanted.**
+
 In 1980, Atari's Battlezone arcade machines sometimes showed impossible scores in the millions.
 Even Atari could never reproduce it. An investigation of the game code found a race in its
 start-up code that can cause it, but only if one chip, the POKEY sound chip, behaves in a
