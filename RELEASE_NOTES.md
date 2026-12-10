@@ -15,8 +15,8 @@ results from real machines come in. They are the exact files that went through t
 
 | File | What it is | SHA-256 |
 |---|---|---|
-| `pokeyreset.xex` | program file for SD loaders, flash carts and DOS | `408e0ff3f9933cd3133a099d0a08eccb79cfdbc1fd9adef775d9050bf9d60f71` |
-| `pokeyreset.atr` | bootable single-density disk image, no DOS | `5e64cd2e7b69c28e1d2b1b851b1b6fc4e20b413144bb89b56048ad31a8e1bd73` |
+| `pokeyreset.xex` | program file for SD loaders, flash carts and DOS | `d9885f7f0a89f3c6924f4a656a67743a6942c2e3b7468e33d00a2cfa42bc7acd` |
+| `pokeyreset.atr` | bootable single-density disk image, no DOS | `e78ead546bbba635e5c477f65af5951635fa5e8e6b971e57c09c1a2430b3cf53` |
 
 ## What it does
 
@@ -24,8 +24,9 @@ results from real machines come in. They are the exact files that went through t
 - The sweep: RANDOM at every clock from 20 to 260 after `SKCTL = 7`, 64 trials each, with
   Battlezone's 56-clock reset gap. It takes about 15 seconds, with a progress bar. No sound.
 - A verdict screen: INNOCENT, MATCH, RARE or EMULATOR DETECTED. Each shows a 14-character result
-  code and the key readings, with wireframe graphics and a chiptune of the 1812 Overture's finale
-  hymn (siren, explosion and the full tune on a MATCH). Each asks for a photograph first.
+  code and the key readings, with wireframe graphics and a low chiptune of the 1812 Overture's cannon
+  section, the anthem with its 11 cannon shots (siren, explosion and the full 19 s version, ending on a
+  deep explosion, on a MATCH). Each asks for a photograph first.
 - Deep scan (START, about 15 minutes): Battlezone's three reads (42, 96, and 219 or 221 clocks),
   1,048,576 trials, every distinct triple counted with the TEMP1 value it gives the game, in total
   and minute by minute (minutes counted in video frames), so drift as the chip warms up shows.
@@ -55,10 +56,9 @@ results from real machines come in. They are the exact files that went through t
   Battlezone variants (`docs/TIMING.md`).
 - Two builds from the same source give the same SHA-256 for both files.
 - MAME 0.285, `a800xl` (NTSC): EMULATOR DETECTED, code D224U-D455C-FW9D (11 distinct values, 177 clocks varied; the code changes a little between runs, as MAME's lag does). START, SELECT, OPTION and SPACE pressed during the sweep changed nothing (241 of 241 clocks, 9.8 s). SELECT and OPTION did not stop the deep scan, which ran all 1,048,576 trials in 13.6 emulated minutes: TEMP1 $88 in 0 trials, combined code M224-U8NV-ZZW2-25NY. The sweep data was byte for byte the same after the deep scan. START at 200,003 trials stopped it: INCOMPLETE: 200004 OF 1,048,576 TRIALS, and `pokeymodel.py --code` reports it incomplete.
-- MAME, `a800xlp` (PAL): PAL is detected. The MATCH tune lasts 11.33 s on PAL and on NTSC, and
-  starts 4.01 s after the verdict on both. Every note of the hymn melody was checked for pitch in
-  the recordings on both. (Tune timing and pitch were measured on an earlier build; the music
-  code has not changed since.)
+- MAME, `a800xlp` (PAL): PAL is detected. The MATCH tune lasts 18.8 s on PAL and on NTSC (18.9 s
+  in the score) and starts about 4.2 s after the verdict on both. All 22 lead notes were checked
+  for pitch in the recordings on both, and the closing explosion is there on both.
 - MAME, RESET: RESET on the verdict screen, the title, during the scan, on the raw data page and during the deep scan brought back the title each time, and the scan then ran to a fresh verdict, on an `a800xl`, an `a600xl` with 32K (the character set survives the OS clearing its screen) and an `a800` with 48K. MAME has no RESET input for these machines, so the check does what the key does (6502 reset on XL, the OS warm start on 400/800).
 - MAME, `a400` with 16K: "POKEYRESET NEEDS 32K OF MEMORY OR MORE", in the machine's own characters, and it stops.
 - Example builds (`FORCE=0` to `3 ./build.sh`) force each verdict for the README pictures and the
