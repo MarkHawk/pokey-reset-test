@@ -1,31 +1,28 @@
 # Forum post draft (AtariAge, Atari 8-bit forum)
 
-Draft only: link to the repository or the release, no attachments.
+Draft only: link to the GitHub release, no attachments.
 
 ---
 
-**Title:** Can your POKEY help solve a Battlezone arcade bug? A 7-minute test for any 400/800/XL/XE
+**Title:** Can your Atari 8-bit help solve a 1980 Battlezone arcade mystery? (30-second POKEY test)
 
-Arcade Battlezone (1980) sometimes shows a score in the millions that nobody earned. An
-investigation of the game code found a start-up race that can corrupt the top byte of the
-score. It can happen only if POKEY returns particular values from RANDOM in the few hundred
-cycles after the game resets it (SKCTL = 0, then 7). Emulators don't model that exactly, and
-I haven't found it measured in the sources I checked.
+In 1980, Battlezone arcade cabinets now and then showed impossible scores in the millions. Atari's
+programmers said they could never recreate it in testing. Going through the game's code, I found a
+race at game start that can write a stray value into the top of the score, but only if the POKEY
+chip returns particular random numbers just after the game resets it. Emulators don't model that,
+and I haven't found it measured anywhere I've looked.
 
-Your 8-bit has the same POKEY, clocked 1:1 with the CPU, so it can answer the question. I've
-written a small test program: it repeats the game's reset thousands of times, reads RANDOM at
-every clock from 20 to 260 cycles afterwards, then repeats the game's own three reads a
-million times. It prints which behaviour your chip shows and whether it would trigger the bug.
+Your 400, 800, XL or XE has the same POKEY, running in step with the CPU, so it can answer the
+question. **The Battlezone Bug Hunt** repeats the game's reset thousands of times, reads the chip
+clock by clock, and shows a verdict in about 30 seconds: INNOCENT, RARE, or MATCH (siren, explosion
+and a burst of the 1812 Overture). Every result helps, including
+"innocent". Needs 32K; PAL or NTSC; writes nothing.
 
-Download (ATR and XEX, source included): https://github.com/MarkHawk/pokey-reset-test/releases
+Download (XEX and ATR, with source): https://github.com/MarkHawk/pokey-reset-test/releases
 
-It boots from the ATR (SIO2SD, SDrive-MAX, FujiNet, RespeQt and so on) or loads as an XEX,
-needs 16 KB and no DOS, and takes about 7 minutes. Please use a stock machine (no accelerator).
+To reply, just post a photo of the verdict screen (it shows the result code and your machine),
+plus your machine model. If you ran the optional Deep Scan, add a photo of its results screen too.
+There's also a GitHub issue form.
 
-If you run it, please post:
-- a photo of the results screen, and of the raw data screen (press SELECT);
-- your machine model and PAL or NTSC;
-- the POKEY markings if you can see them without opening the case.
-
-The program and this post were made with the help of Claude (Anthropic's AI assistant). The
-README explains how it works, and the timing is checked from the assembled code. Thanks!
+Full disclosure: I built it with Claude's help (Anthropic's AI assistant). It has been tested in
+MAME, but not yet on a real machine. Yours could be the first!

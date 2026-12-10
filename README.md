@@ -1,226 +1,287 @@
-# POKEY reset test for Atari 8-bit computers
+# The Battlezone Bug Hunt: a POKEY test for Atari 8-bit computers
 
-`pokeyreset` is a small program for the Atari 400, 800, XL and XE. It measures what a real
-POKEY chip returns from its RANDOM register in the first few hundred clock cycles after the
-chip is reset. Download it from the release page: `pokeyreset.xex` or `pokeyreset.atr`.
-**If you own one of these machines, a photo of its screen would help answer an open question
-about an arcade game.**
+In 1980, Atari's Battlezone arcade machines sometimes showed impossible scores in the millions.
+Even Atari could never reproduce it. An investigation of the game code found a race in its
+start-up code that can cause it, but only if one chip, the POKEY sound chip, behaves in a
+particular way. Your Atari 400, 800, XL or XE has the same chip. This program asks your POKEY
+the question in about 30 seconds, tells you the answer on screen, and gives you a short code to
+post. **Every result helps, "innocent" ones included.**
 
-## What it tests
+<img src="media/title.png" width="504" alt="The title screen: THE BATTLEZONE BUG HUNT, a wireframe tank, hills and a radar">
 
-Atari's arcade game Battlezone (1980) has a rare, long-reported bug: now and then a cabinet
-shows a score in the millions that nobody earned. The investigation in
-[battlezone-score-bug](https://github.com/MarkHawk/battlezone-score-bug) (to be published)
-found a race in the game's start-up code that can write a stray value into the top byte of
-the score. It can do that only if the POKEY chip returns particular values from RANDOM just
-after the game resets it. That depends on exactly how a real chip behaves on the clock cycles
-after the reset. Emulators do not reproduce that, and we have not found it measured in the
-sources we checked.
+## How to run it
 
-Your Atari has the same POKEY chip, running at the same speed as its 6502 processor, so it can
-answer the question. The program repeats the game's reset sequence thousands of times and
-reads RANDOM at every clock from 20 to 260 cycles afterwards. Because the chip's random-number
-generator runs a fixed, known sequence after a reset, those readings show exactly how the chip
-behaves. The program then repeats the game's own three reads a million times. It works out
-whether your chip's values would trigger the bug, and prints the answer on screen. Nothing is
-written to disk and nothing is changed in the machine: switch it off when you are done.
+1. **Download** `pokeyreset.xex` from the
+   [Releases page](https://github.com/MarkHawk/pokey-reset-test/releases). If your device
+   prefers disk images, take `pokeyreset.atr` instead.
+2. **Load it** like any game:
+   - **SDrive-MAX, SIO2SD and other SD-card drives:** copy `pokeyreset.atr` to the card,
+     mount it as D1: and switch on (or pick `pokeyreset.xex` if your drive loads .xex files).
+   - **FujiNet:** mount `pokeyreset.atr` in slot 1 and boot.
+   - **Flash cartridge (AVG, SIDE, Ultimate and similar):** choose `pokeyreset.xex` from its
+     menu.
+   - **PC link (SIO2PC, SIO2USB with RespeQt or AspeQt):** mount `pokeyreset.atr` as D1: and
+     switch on.
+   - **Real disk drive:** write `pokeyreset.atr` to a floppy and boot from it.
+   - **DOS:** binary-load `pokeyreset.xex` (DOS 2.5: option L).
+3. **Wait for the verdict, then photograph it.** The title stays up for 5 seconds (press START
+   to skip it). Then the scan takes about 15 seconds. It ignores every key, so you can't spoil
+   it, and the silence is normal: the test resets the sound chip thousands of times, so it can't
+   play anything until it's done. When the verdict appears, **take a photo of the screen** before
+   pressing anything.
 
-## What you need
+You need an Atari with **32K of memory or more**: any XL or XE except a 600XL without a memory
+upgrade, or a 400 or 800 with 32K or more. PAL and NTSC both work. On a 16K machine the program
+just says it needs 32K.
 
-- Any Atari 400, 800, 1200XL, 600XL, 800XL, 65XE, 130XE, 800XE or XEGS, PAL or NTSC, with at
-  least 16 KB of memory. No cartridge, no BASIC and no DOS are needed.
-- One way to load a file (below).
-- About 7 to 12 minutes, and a camera or phone.
+## What the screens mean
 
-Please run it on a stock machine. CPU accelerators and 65C816 upgrades change the timing and
-will give a meaningless result.
+When the scan finishes you get one of four verdicts, with a short tune. Each one says
+**PHOTOGRAPH THIS SCREEN FIRST**, so the quick result is saved before anything else happens. These pictures come from
+the MAME emulator. Three were made with example builds that force the verdict, so the numbers on
+them are not real results.
 
-## How to load it
-
-Use `pokeyreset.atr` (a bootable disk image) or `pokeyreset.xex` (a program file), whichever
-your setup takes.
-
-| Setup | What to do |
+| | |
 |---|---|
-| SIO2SD, SDrive-MAX or a similar SD-card drive | Copy `pokeyreset.atr` to the card, mount it as D1: and switch on. |
-| FujiNet | Put `pokeyreset.atr` on a TNFS host or SD card, mount it in slot 1 and boot. |
-| RespeQt or AspeQt with an SIO2PC or SIO2USB cable | Mount `pokeyreset.atr` as D1: and switch the Atari on; or use the program's "boot executable" option with `pokeyreset.xex`. |
-| A flash cartridge or loader that runs `.xex` files | Load `pokeyreset.xex` from its menu. |
-| A real disk drive | Write `pokeyreset.atr` to a floppy (for example with RespeQt's "save to disk" feature), then boot from it with nothing else attached. |
-| From DOS | Load `pokeyreset.xex` with your DOS's binary load command (DOS 2.5: option L). |
-| Altirra (Windows), for a dry run | File > Boot Image, choose `pokeyreset.atr`. Altirra's built-in operating system is enough. |
+| <img src="media/verdict-innocent.png" width="400" alt="Example: YOUR POKEY IS INNOCENT, on green"> | **YOUR POKEY IS INNOCENT** (green). Your chip behaves the normal way, so on a Battlezone board it could not cause the bug. That is a useful result: please post it. (Example build.) |
+| <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! YOUR POKEY HAS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! YOUR POKEY HAS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). On a Battlezone board this chip could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build; there is also [a short video with sound](media/match-example.mp4).) |
+| <img src="media/verdict-rare.png" width="400" alt="Example: RARE CHIP! PLEASE POST IT!, on amber"> | **RARE CHIP!** (amber). Your chip does something we haven't seen yet. It doesn't match the trait, but it shows how real chips differ. Please post it. (Example build.) |
+| <img src="media/verdict-emulator.png" width="400" alt="EMULATOR DETECTED, as MAME shows it"> | **EMULATOR DETECTED.** You ran it in an emulator whose POKEY doesn't work clock by clock, so the test can't see anything. Emulator authors: the code is there for you to compare. (A real result, from MAME 0.285.) |
 
-The program starts by itself. Do not touch the keyboard while it runs.
+Every verdict screen shows:
 
-## How long it takes
+- **RESULT CODE**, for example `B222C-23WBB-QF6B`: 14 letters and digits. They never include 0,
+  O, 1 or I, so they're easy to copy. The code holds the whole verdict and a check, so a typo is
+  caught. (After a deep scan the code has 16 characters and covers both scans.)
+- **The key readings** (for example `94:0F 95:0F 96:1F 219:43 221:43 VAR:0`): what the chip
+  returned at the moments that matter, and how many of the 241 readings varied. One photo of the
+  verdict screen carries everything important.
+- What the program found, and whether your machine is PAL or NTSC, XL/XE or 400/800.
 
-1. **Sweep**: about 5 seconds after loading. The top line counts clocks 20 to 260.
-2. **Battlezone mode**: 1,048,576 trials. On a real machine this should take about 7 minutes:
-   that figure comes from the cycle counts and has not yet been timed on hardware. In MAME it
-   takes 12 minutes of emulated time, because MAME handles WSYNC differently. The top lines
-   show the count. START, SELECT or OPTION stops it early. The keyboard cannot be used during
-   the test, because every trial resets POKEY, and POKEY scans the keyboard.
-3. **Analysis**: up to 10 seconds, then the results screen appears.
+If your chip gave different values from one trial to the next near the clocks that matter
+(clocks 90 to 100 or 215 to 225), or the verdict is RARE, the screen also says **YOUR CHIP
+WOBBLES NEAR THE CRITICAL CLOCK: PLEASE RUN THE DEEP SCAN (START)**. Then the deep scan really
+helps: it shows how often the wobble lands on each value. Otherwise the deep scan is an optional
+extra.
 
-## What to send back
+The console keys on the verdict screen (other keys do nothing):
 
-Please photograph or copy back:
+- **START** runs the **deep scan** (about 15 minutes): it repeats Battlezone's own three
+  readings a million times and counts how often the score would have been corrupted. Press
+  START again to stop it early; the results are then marked **INCOMPLETE: N OF 1,048,576
+  TRIALS**, and the code says so too.
+- **SELECT** shows the raw data, all 241 readings, for the curious. Press SELECT again to go back.
+- **OPTION** plays the tune again.
+- **RESET** starts the whole program again from the title.
 
-1. **The whole results screen** (the one that appears at the end). Make sure every line can be
-   read, especially the two highlighted lines.
-2. Press **SELECT**, then photograph the **raw data screen** as well. Press SELECT again to go
-   back. With these two photos we can rebuild your full measurement.
-3. Your **machine model** (for example 800XL), and whether it is **PAL or NTSC** (the program
-   shows what it detected on the second line).
-4. If you can see it without taking anything apart, the **markings on the POKEY chip** (a
-   40-pin chip, usually marked C012294 with a date code). Please don't open your machine just
-   for this.
+### After a deep scan
 
-If you can, press START to run it a second time and say whether anything changed. A run once
-the machine has been on for an hour or more is also useful.
+<img src="media/deep-combined.png" width="400" alt="The screen after a deep scan in MAME: the verdict, the deep scan's counts, a 16-character code and PHOTOGRAPH THIS SCREEN TOO">
 
-Post the photos in the forum thread, or open an issue in this repository.
+The verdict comes back with the deep scan's counts under it: how many of the 1,048,576 trials
+gave TEMP1=$88 (the value that corrupts Battlezone's score) and the two commonest readings. It has
+one 16-character code that covers both scans, and it says **PHOTOGRAPH THIS SCREEN TOO**. The
+quick scan's results are kept, untouched, while the deep scan runs. SELECT then shows the raw
+data, the deep scan totals and the counts **minute by minute**, so any drift as the chip warms up
+shows. (This picture is from MAME, where the verdict is EMULATOR DETECTED.)
 
-## Reading the results screen
+**If you're willing to run the deep scan,** please run it twice: once from cold (straight after
+switching on), and once after the machine has been on for 30 minutes. A chip's timing can shift a
+little as it warms up, and this is the way to see it.
 
-The layout below is an illustration, not a real result:
+## How to send your result
+
+**One photo of the verdict screen is enough; if you ran the Deep Scan, add a second photo of its
+results screen.** Then, whichever is easiest for you:
+
+- **Reply in the forum thread** with your photo (and the code, typed, if you like).
+- **Open a GitHub issue** with the [result form](../../issues/new?template=result.yml). It asks
+  for the code, whether you ran the deep scan (cold or warm), your machine and how you loaded the
+  program, and takes your photos.
+- **Post in the GitHub discussion** for this project, if it's open.
+
+Your machine model and PAL or NTSC help. The markings on the POKEY chip (a 40-pin chip, usually
+C012294) help too, but **only if your case is already open**: please don't open your machine just
+for this. If you run it twice (RESET runs everything again) and the code changes, please say so:
+that is interesting too.
+
+## Hall of POKEYs
+
+**Chips tested: 0 · Innocent: 0 · Matches: 0 · Rare: 0**
+
+| Who | Machine | PAL/NTSC | Result |
+|---|---|---|---|
+| | | | |
+
+Thank you to everyone who runs it.
+
+## Is it safe?
+
+Yes. It only reads the sound chip and draws on the screen. It writes nothing to disk, cartridge or
+anything else, and changes nothing in the machine. It runs on any Atari 400, 800, XL or XE with 32K
+or more, PAL or NTSC. You can't break anything by pressing keys; if you press RESET, it just
+starts again. To finish, switch the computer off.
+
+Please run it on a stock machine: CPU accelerators and 65C816 upgrades change the timing, and the
+result would mean nothing.
+
+## The technical bit
+
+### What it measures
+
+Battlezone resets POKEY at the start of every game by writing 0 and then 7 to its SKCTL register.
+It then reads POKEY's random-number register (RANDOM) three times, 42, 96 and 219 or 221 machine
+clocks after the second write, and works out a value called TEMP1 from two of the reads. The
+investigation in [battlezone-score-bug](https://github.com/MarkHawk/battlezone-score-bug)
+(published at the same time as this) found a race in the start-up code: if TEMP1 comes out as $88,
+a stray write can land in the top byte of the score. Whether a real chip ever returns those values
+depends on exactly what its random-number generator does on the clocks just after the reset.
+Emulators don't reproduce that, and we have not found it measured in the sources we checked.
+
+On an Atari computer POKEY runs from the same clock as the 6502, so the program can repeat
+Battlezone's reset sequence exactly. The **sweep** reads RANDOM 64 times at every clock from 20 to
+260 after the reset: 15,424 trials. After a reset, POKEY's 17-bit generator runs a fixed sequence,
+so lining the readings up with that sequence shows how this chip behaves.
+
+### How the verdict is decided
+
+The rules are the same in the program and in `tools/pokeymodel.py`:
+
+1. **Fit**: the offset d (−16 to +16 clocks) at which the most clocks match the generator's
+   sequence from the reset state. If at least 229 of 241 match (95%), the chip resets the
+   generator, d clocks early or late: `EXACT (OFFSET 0)` or `OFFSET d CLOCKS`. If some readings
+   also take the value from one clock later or earlier, it is `EDGE a/b CLOCKS`.
+2. Otherwise, if there are 40 or fewer distinct values in 241 clocks: **emulator lag**. A real
+   chip gives a new value on almost every clock: over 100 distinct values in this range at any
+   alignment.
+3. Otherwise, if 121 or more clocks vary between trials: **free-running** (the reset does not
+   reset the generator).
+4. Otherwise a search of all 131,071 start states: **other start state n**, or **no fit**.
+
+**Danger** comes from the sweep's own values at clock 96 (the angle read) and clocks 219 and 221
+(the halving read). TEMP1 is $88 when the angle read's low four bits are 3 and the halving read's
+bit 0 is 1 (with the game's timer bit 6 set, half of all starts). If any combination of the values
+seen there gives $88, the chip is a **MATCH**. Otherwise, an exact or fixed-offset fit is
+**INNOCENT**, emulator lag is **EMULATOR**, and anything else is **RARE**. Of the fixed offsets,
+only −2 is dangerous.
+
+### The result code
+
+The quick code has fourteen characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, holding 70 bits:
+a version (2 bits, 1), the class (3), its parameter (17: the offset, edge or start state, or the
+number of distinct values), PAL (1), XL/XE (1), danger (2), varied clocks (8), the best fit (8),
+sweep code V (16, a CRC-16/CCITT of the 241 main values) and a 12-bit check (CRC-16/CCITT of the
+rest).
+
+After a deep scan the code has sixteen characters, 80 bits: version 2, the same class, parameter,
+PAL, XL/XE, danger and sweep code V, then whether the deep scan was complete (1), the trials run
+in 1,024s if it was stopped early (10), the number of TEMP1=$88 trials (15: exact up to 16,383,
+then in steps of 128) and the 12-bit check. The sweep always runs to the end, so an incomplete
+result can only come from a deep scan stopped with START, and the decoder says so. To decode a
+code:
 
 ```
-BATTLEZONE POKEY RESET TEST  V1.0
-NTSC XL/XE
-SWEEP 20-260 X64: 241 STEADY   0 VARIED
-VARIED AT: NONE
-CLK 92-100: FF FF FF FF FF FF FF FF FF
-CLK217-225: FF FF FF FF FF FF FF FF FF
- BEHAVIOUR: OFFSET -2 CLOCKS                 (highlighted)
-MATCHES 241 OF 241 AT OFFSET -2
-ANGLE(96) $B3 HALVE(219/221) $8F/$A3
- DANGEROUS: TEMP1=$88 ON BIT 6 STARTS        (highlighted)
-SWEEP CODES V-1350 N-C689
-
-BATTLEZONE MODE, TRIALS 1048576
- R1 R2 R3 CLK    COUNT TEMP1(B6)
- FF B3 A3 221   524288   88 <<<
- FF B3 8F 219   524288   88 <<<
-
- TEMP1=$88 (SCORE CORRUPTING): 1048576       (highlighted)
-
-START: RUN AGAIN   SELECT: RAW DATA
+python3 tools/pokeymodel.py --code B222C-23WBB-QF6B
+python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL    # the code a sweep file should give
 ```
 
-- **SWEEP**: how many of the 241 clocks gave the same value in all 64 trials ("steady"). On a
-  real chip we expect nearly all of them to be steady.
-- **BEHAVIOUR** compares the sweep with the known sequence of POKEY's random-number generator
-  after a reset, and names the closest fit, using the same rules as `tools/pokeymodel.py`:
-  - `EXACT (OFFSET 0)` or `OFFSET d CLOCKS`: the chip gives the value from the reset state,
-    shifted by d clocks, every time;
-  - `EDGE a/b CLOCKS`: mostly offset a, sometimes one clock later;
-  - `OTHER START STATE n`: the chip starts its sequence from a different point;
-  - `FREE-RUNNING, NO RESET`: the values change from trial to trial;
-  - `EMULATOR LAG, NOT A CHIP`: values held over many clocks, which is what an emulator that
-    updates POKEY only now and then produces;
-  - `NO FIT`: something else. The raw data screen then matters most.
-- **DANGEROUS / NOT DANGEROUS** uses the sweep's own values at clocks 96 and 219/221, the two
-  reads that decide the game's TEMP1 value. `$88` is the value that sends the stray write into
-  the score.
-- **BATTLEZONE MODE** shows the game's three reads exactly as the game makes them (42, 96, and
-  219 or 221 clocks after the reset), counted over a million trials. The highlighted
-  `TEMP1=$88` line is how many of those trials would have corrupted the score on a Battlezone
-  board (for the half of starts where the game's own timer bit is set).
-- **SWEEP CODES** are checksums of the sweep. They let us check a typed-in copy of the raw data
-  screen.
+### Timing
 
-## The emulator result
+- Each trial starts with `INC WSYNC` twice, so it always starts on the same cycle of a scan line.
+  It then writes SKCTL = 0, waits 56 clocks (Battlezone's gap between its two SKCTL writes),
+  writes SKCTL = 7 and reads RANDOM after a delay taken from a table. "Clock k" counts from the
+  write cycle of `STA SKCTL` (#7) to the read cycle of `LDA RANDOM`.
+- During the scan only two status lines are displayed, and interrupts and sound are off. Trials
+  run on the scan lines below the status lines, where the only DMA is ANTIC's memory refresh
+  (cycles 25, 29, ..., 57 of every line). The delay tables allow for those stolen cycles.
+  [docs/TIMING.md](docs/TIMING.md) checks every delay against the assembled program bytes.
+- The analysis doesn't depend on perfect timing: aligning with the generator's sequence shows
+  which clock each read really latched.
+- The deep scan has its own memory: the sweep's 241 readings, the varied clocks and the
+  classification are not touched while it runs (the MAME check compares them byte for byte).
+  Its minutes are counted in video frames (3,595 a minute on NTSC, 2,992 on PAL).
+- RESET sends the Atari through its usual warm start, and the program has set the warm-start
+  vector (DOSINI) to its own beginning, so it reappears at the title instead of in BASIC or
+  the self-test. The warm start clears the OS screen, which on a 32K machine is the top 1K of
+  memory ($7C20 up), so only buffers the program rebuilds live there; the character set loads
+  at $7000.
+- The title, graphics and music only run when no trial is running. Before each scan the program
+  switches interrupts off and puts POKEY back as the scan needs it (AUDCTL = 0, all channels
+  silent). The music sets SKCTL = 3 and AUDCTL = $50 itself.
 
-In MAME 0.285, emulating an NTSC 800XL, the program runs to the end and reports
-**EMULATOR LAG, NOT A CHIP**:
+### In emulators
 
-![pokeyreset results screen in MAME 0.285 (a800xl)](media/mame-a800xl-results.png)
+In MAME 0.285 (NTSC 800XL) the program reports **EMULATOR DETECTED**. The sweep holds a few values
+over long runs of clocks ($FF up to clock 53, then $07, $0F, $1F, ...): 11 distinct values in 241
+clocks, each the generator's value at some earlier clock, and 177 clocks varied between trials (the
+exact numbers, and so the code, change a little from run to run in MAME). MAME
+works out RANDOM only when it brings POKEY up to date, not on every clock, so a read returns the
+value from the last update. That is fine for games, but not for this test. The same lag made MAME's
+Battlezone read $FF, $FF, $EC at game start, which is why the question can't be settled in an
+emulator. In the deep scan MAME's commonest triples were `FF 3F 0C` and `FF 1F 86` (TEMP1 $8D,
+460,777 and 460,597 of 1,048,576 trials), never $88, and the counts held steady minute by minute. The full data from the release check is in `docs/mame-a800xl-*.txt`, with the raw data
+and deep scan screens in `media/`.
 
-![pokeyreset raw data screen in MAME 0.285 (a800xl)](media/mame-a800xl-raw.png)
+**Altirra** emulates POKEY clock by clock, and its manual says the generator "begins counting
+immediately" when SKCTL leaves the reset state. So in Altirra we expect a steady sweep that fits
+the reset sequence at one fixed offset: INNOCENT, unless the offset is −2. We have not run Altirra
+ourselves. Emulators, even very good ones, are not hardware: only a real chip settles it.
 
-- The sweep holds a few values over long runs of clocks: $FF up to clock 53, then $07, $0F,
-  $31, $0E, $43 and $47. That is only 11 distinct values in 241 clocks. Every one is the value
-  the polynomial had at some earlier clock. On a real chip RANDOM changes on almost every
-  clock: every possible alignment gives over 100 distinct values in this range.
-- 178 of the 241 clocks varied between trials, because the point where MAME last updated POKEY
-  moves a little from trial to trial.
-- In Battlezone mode the commonest triples were `FF 3F 0C` and `FF 1F 86`, giving TEMP1 $8D,
-  never $88.
-- The full data is in `docs/mame-a800xl-sweep.txt` and `docs/mame-a800xl-battlezone.txt`.
+### The look and the music
 
+Everything on screen is original: a thin-stroke character set made for this program
+(`tools/mkfont.py`), a wireframe tank of our own design, hills and a radar
+(`tools/mkmodel.py`), all drawn as lines in a 64-line hi-res band, double-buffered. The verdict
+screens use ANTIC modes 7 and 6 for the headlines and mode 2 for the text, with display list
+interrupts to set each row's colour. Atari hi-res modes take their colour from the background, so
+the background is the darkest shade of each screen's colour (near-black green, amber or red) rather
+than pure black.
 
-**What Altirra should show.** Altirra emulates POKEY clock by clock, and its manual says the
-polynomial "begins counting immediately" when SKCTL leaves the reset state. So in Altirra we
-expect a steady sweep (few or no varied clocks) that fits the reset sequence at one fixed
-offset: `EXACT (OFFSET 0)` or `OFFSET d CLOCKS`. The offset tells us how Altirra's model lines up
-with MAME's sequence. Only an offset of −2 would make it `DANGEROUS`. We have not run Altirra
-ourselves.
+Music: Tchaikovsky, *1812 Overture* (1880). It's a chiptune arrangement for POKEY, written for this
+program (`tools/mktune.py`), of the hymn the brass play in the finale, with bells and cannons. The
+lead is a 16-bit pure tone with an envelope and vibrato. Chords are fast arpeggios, the bass
+bounces in octaves, and the cannons are noise bursts. It runs from the vertical blank interrupt in
+1/50 s ticks; NTSC machines skip every sixth frame, so it plays at the same speed on PAL and NTSC.
+In MAME the tune lasts 11.3 s on both, and every note of the hymn's melody was checked for pitch in the recordings.
 
-Emulators can differ from chips. MAME's POKEY works out RANDOM only when the emulator brings
-the chip up to date, not on every clock, so a read returns the value from the last update. That
-is fine for games, which only want a random number, but not for a test like this. The same lag
-made MAME's Battlezone give $FF, $FF, $EC for the game's three reads, which is why the
-question can't be settled in an emulator. Altirra models POKEY much more closely, from
-measurements on real machines, so its result is a useful dry run and a prediction, but only a
-real chip settles it.
-
-## How it works
-
-- The program takes the machine over: interrupts off, sound off, AUDCTL = 0 (17-bit
-  polynomial, as Battlezone uses).
-- Each trial starts with `INC WSYNC` twice, so it always starts at the same point of a scan
-  line. It then writes SKCTL = 0, waits 56 clocks (Battlezone's gap between its two SKCTL
-  writes), writes SKCTL = 7 and reads RANDOM after a delay set from a table.
-- Display DMA is on only for the two status lines at the top of the screen. Trials run only on
-  scan lines below them, where the only DMA is ANTIC's memory refresh: nine cycles a line, on
-  horizontal cycles 25, 29, ..., 57. The delay tables allow for those stolen cycles, so each read
-  lands on its target clock. [docs/TIMING.md](docs/TIMING.md) proves this for every delay, from
-  the assembled program bytes.
-- "Clock k" is counted as in the Battlezone measurements: from the write cycle of `STA SKCTL`
-  (#7) to the read cycle of `LDA RANDOM`.
-- The analysis does not depend on the timing being perfect. After a reset the polynomial runs a
-  fixed sequence, so aligning the sweep with that sequence shows which clock each read actually
-  latched, stolen cycles included.
-
-## Building it yourself
+### Building it yourself
 
 You need cc65 (ca65 and ld65, version 2.18 or later) and Python 3.
 
 ```
 ./build.sh                       # or CC65_BIN=/path/to/cc65/bin ./build.sh
+FORCE=1 ./build.sh               # an example build (0 INNOCENT, 1 MATCH, 2 RARE, 3 EMULATOR)
 ```
 
-This regenerates `src/timing.inc`, assembles `dist/pokeyreset.xex` and `dist/pokeyreset.atr`,
-checks the timing of the assembled code and rewrites `docs/TIMING.md`. To analyse a sweep on a
-PC, from the typed-in raw data screen or from the file `tools/mame_check.sh` writes:
+This regenerates the character set, the wireframe tables, the music and the delay tables. It then
+assembles `dist/pokeyreset.xex` and `dist/pokeyreset.atr`, checks the timing of the assembled code
+and rewrites `docs/TIMING.md`. `tools/mame_check.sh a800xl OUT` runs the program in MAME, presses
+the console keys and saves every screen and the data. You need your own copy of the Atari BIOS
+files for MAME; none are included here.
 
-```
-python3 tools/pokeymodel.py --sweep sweep.txt
-python3 tools/pokeymodel.py --identify FF EC E8      # just the three Battlezone reads
-```
-
-`tools/mame_check.sh a800xl OUT` runs the program in MAME and saves both screens. You need your
-own copy of the Atari BIOS files for MAME. None are included here.
-
-## Files
+### Files
 
 | Path | What it is |
 |---|---|
 | `dist/pokeyreset.xex`, `dist/pokeyreset.atr` | the program, ready to run |
-| `src/` | 6502 source (ca65), register names, linker configurations |
+| `src/pokeyreset.s` | the measurement and analysis, and the start-up |
+| `src/ui.s`, `src/gfx.s`, `src/sound.s` | screens, result code, graphics, music player |
 | `tools/timing.py` | cycle model: makes the delay tables and checks the assembled code |
+| `tools/mkfont.py`, `tools/mkmodel.py`, `tools/mktune.py` | character set, wireframes, music |
+| `tools/pokeymodel.py` | the POKEY model, sweep analysis and result-code decoder (copy from the investigation) |
+| `tools/mame_check.sh`, `tools/mame_check.lua`, `tools/mng2mp4.py` | the MAME runs and the video |
 | `tools/mkatr.py` | builds the bootable disk image |
-| `tools/pokeymodel.py` | the POKEY model and sweep analysis (copy from the investigation) |
-| `tools/mame_check.sh`, `tools/mame_check.lua` | the MAME run |
 | `docs/TIMING.md` | timing proof, generated |
 | `docs/forum-post.md` | draft of the forum post |
-| `docs/mame-a800xl-*.txt`, `media/` | the MAME result: sweep, Battlezone triples, screenshots |
+| `.github/ISSUE_TEMPLATE/result.yml` | the result form |
 
 ## Credits and licence
 
-Built by Mark Hawkings with Claude's help (Anthropic's AI assistant), which wrote most of the
-code and text. Timing facts come from the
+Built by Mark Hawkings with Claude's help (Anthropic's AI assistant), which wrote most of the code
+and text. Timing facts come from the
 [Altirra Hardware Reference Manual](https://www.virtualdub.org/downloads/Altirra%20Hardware%20Reference%20Manual.pdf)
-by Avery Lee. All code is original; nothing from the Battlezone ROMs or the Atari operating
-system is included. MIT licence: see [LICENSE](LICENSE).
+by Avery Lee. Music: Tchaikovsky, 1812 Overture (1880), chiptune arrangement for POKEY written for
+this program. All code, graphics and the character set are original. Nothing from the Battlezone
+ROMs or the Atari operating system is included. The write-up of the bug is in
+[battlezone-score-bug](https://github.com/MarkHawk/battlezone-score-bug). MIT licence: see
+[LICENSE](LICENSE).

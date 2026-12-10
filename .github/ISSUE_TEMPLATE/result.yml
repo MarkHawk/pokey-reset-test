@@ -1,0 +1,84 @@
+name: My POKEY result
+description: Send in the result from pokeyreset (The Battlezone Bug Hunt) on your Atari.
+title: "Result: "
+labels: ["result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for running the test! Every result helps, "innocent" ones included.
+        One photo of the verdict screen is enough; if you ran the Deep Scan, add a second photo of its results screen.
+  - type: input
+    id: code
+    attributes:
+      label: Result code
+      description: The code after RESULT CODE (14 letters and digits, or 16 after a Deep Scan; the dashes are optional). If you ran the Deep Scan, the 16-character code covers both.
+      placeholder: B222C-23WBB-QF6B
+    validations:
+      required: true
+  - type: input
+    id: readings
+    attributes:
+      label: Key readings line
+      description: The line under the code, starting with 94:
+      placeholder: "94:B3 95:6C 96:EC 219:A3 221:E8 VAR:0"
+  - type: input
+    id: machine
+    attributes:
+      label: Machine model
+      description: For example 800XL, 130XE, 800 (48K), XEGS.
+    validations:
+      required: true
+  - type: dropdown
+    id: tv
+    attributes:
+      label: PAL or NTSC
+      description: The verdict screen shows what the program detected.
+      options:
+        - PAL
+        - NTSC
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: loaded
+    attributes:
+      label: How you loaded it
+      options:
+        - SD-card drive (SDrive-MAX, SIO2SD or similar)
+        - FujiNet
+        - Flash cartridge
+        - PC link (SIO2PC, SIO2USB, RespeQt, AspeQt)
+        - Real disk drive
+        - Other (say in the comments)
+  - type: dropdown
+    id: deep
+    attributes:
+      label: Deep Scan run?
+      description: Cold means just switched on; warm means the machine had been on for 30 minutes or more.
+      options:
+        - none
+        - cold
+        - warm
+        - both, cold and warm
+    validations:
+      required: true
+  - type: textarea
+    id: photos
+    attributes:
+      label: Photos
+      description: Drag and drop your photo of the verdict screen here (and of the Deep Scan's results screen if you ran it). GitHub uploads it for you.
+      placeholder: Drop photos here
+    validations:
+      required: false
+  - type: input
+    id: chip
+    attributes:
+      label: POKEY chip markings (optional)
+      description: Only if your case is already open. Please don't open your machine just for this.
+      placeholder: "C012294, date code ..."
+  - type: textarea
+    id: comments
+    attributes:
+      label: Comments
+      description: Anything else, for example whether a second run (press RESET) gave the same code, or minute-by-minute pages from the Deep Scan.
