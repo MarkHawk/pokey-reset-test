@@ -17,18 +17,7 @@
         .segment "CODE"
 
 ; ---------------------------------------------------------------- start-up (after the check)
-ui_init:
-        ldx #0                  ; the character set to its 1K-aligned home
-@f:     lda font_data, x
-        sta FONT, x
-        lda font_data + $100, x
-        sta FONT + $100, x
-        lda font_data + $200, x
-        sta FONT + $200, x
-        lda font_data + $300, x
-        sta FONT + $300, x
-        inx
-        bne @f
+ui_init:                        ; (the character set loads straight to FONT)
         lda #<dli
         sta VDSLST
         lda #>dli
@@ -622,7 +611,36 @@ decide:
         beq @s
 @r:     lda #V_RARE
 @s:     sta verdict
+        ; wobble: any clock 90-100 or 215-225 varied between trials, or a rare chip; never for
+        ; an emulator. The verdict screen then asks for the deep scan.
+        lda #0
+        sta wobble
+        lda verdict
+        cmp #V_EMU
+        beq @x
+        cmp #V_RARE
+        beq @w
+.ifdef FORCE_VERDICT
+        rts                     ; example builds: only the forced RARE screen asks
+.endif
+        ldx #90 - SW_FIRST
+@a:     lda sn1, x
+        cmp #64
+        bne @w
+        inx
+        cpx #100 - SW_FIRST + 1
+        bne @a
+        ldx #215 - SW_FIRST
+@b:     lda sn1, x
+        cmp #64
+        bne @w
+        inx
+        cpx #225 - SW_FIRST + 1
+        bne @b
         rts
+@w:     lda #1
+        sta wobble
+@x:     rts
 
 .ifdef FORCE_VERDICT
 ; test builds only: pretend the analysis found a typical result of the forced kind, so the
@@ -665,33 +683,76 @@ force_example:
 @3:     rts
 .endif
 
-; verdict_screen: build and open the verdict screen; play its sound if vsound is set
+; verdict_screen: build and open the verdict screen (or, after a deep scan, the combined
+; screen); play its sound if vsound is set. Every story is at most 3 rows (0-2); the code
+; rows are 3-5; row 6 asks for the photograph, row 7 says where to post it.
 verdict_screen:
         jsr vscreen_clear
+        jsr verdict_head
+        lda deep_done
+        beq @q
+        jmp combined_screen
+@q:     lda verdict
+        cmp #V_MATCH
+        beq *+5
+        jmp @n1
+        PRINT 0, 0, "THIS CHIP COULD CORRUPT A BATTLEZONE"
+        PRINT 1, 0, "SCORE: MAYBE THE CAUSE OF A DECADES-OLD"
+        PRINT 2, 0, "MYSTERY! YOUR ATARI ITSELF IS FINE."
+        jmp @c
+@n1:    cmp #V_RARE
+        beq *+5
+        jmp @n2
+        PRINT 0, 0, "WE HAVEN'T SEEN THIS ONE. IT DOESN'T"
+        PRINT 1, 0, "MATCH BATTLEZONE'S TRAIT, BUT IT SHOWS"
+        PRINT 2, 0, "HOW REAL POKEY CHIPS DIFFER. THANK YOU!"
+        jmp @c
+@n2:    cmp #V_EMU
+        beq *+5
+        jmp @n3
+        PRINT 0, 0, "REAL HARDWARE NEEDED. THIS EMULATOR'S"
+        PRINT 1, 0, "POKEY HOLDS RANDOM BETWEEN UPDATES, SO"
+        PRINT 2, 0, "THE SCAN CAN'T SEE THE CHIP'S SEQUENCE."
+        PRINT 8, 0, "EMULATOR AUTHORS: COMPARE THIS CODE."
+        lda #$06
+        sta rowlum + 8
+        jmp @c
+@n3:    PRINT 0, 0, "THANK YOU! THIS RESULT STILL MATTERS:"
+        PRINT 1, 0, "EVERY CHIP TESTED NARROWS THE SEARCH."
+@c:     lda #3
+        jsr put_code_rows
+        PRINT 6, 0, "PHOTOGRAPH THIS SCREEN FIRST, POST IT AT"
+        PRINT 7, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
+        lda #$0E
+        sta rowlum + 6
+        lda wobble
+        beq *+5
+        jmp @wb
+        PRINT 9, 0, "START: DEEP SCAN (ABOUT 15 MIN)"
+        PRINT 10, 0, "SELECT: RAW DATA (FOR THE CURIOUS)"
+        PRINT 11, 0, "OPTION: PLAY THE TUNE AGAIN"
+        lda #$06
+        sta rowlum + 9
+        sta rowlum + 10
+        sta rowlum + 11
+        jmp vs_open
+@wb:    PRINT 8, 0, "YOUR CHIP WOBBLES NEAR THE CRITICAL"
+        PRINT 9, 0, "CLOCK: PLEASE RUN THE DEEP SCAN (START)"
+        PRINT 10, 0, "SELECT: RAW DATA (FOR THE CURIOUS)"
+        PRINT 11, 0, "OPTION: PLAY THE TUNE AGAIN"
+        lda #$0E
+        sta rowlum + 8
+        sta rowlum + 9
+        lda #$06
+        sta rowlum + 10
+        sta rowlum + 11
+        jmp vs_open
+
+; the headline and colours of the verdict (the same on the combined screen)
+verdict_head:
         lda verdict
         cmp #V_MATCH
         bne @n1
-        jmp vs_match
-@n1:    cmp #V_RARE
-        bne @n2
-        jmp vs_rare
-@n2:    cmp #V_EMU
-        bne @n3
-        jmp vs_emu
-@n3:    ; INNOCENT
-        HEAD 0, "YOUR POKEY IS"
-        HEAD 1, "INNOCENT"
-        PRINT 0, 0, "THANK YOU! THIS RESULT STILL MATTERS:"
-        PRINT 1, 0, "PLEASE POST IT."
-        lda #3
-        jsr put_code_rows
-        PRINT 7, 0, "POST THE CODE + A PHOTO OF THIS SCREEN:"
-        PRINT 8, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
-        lda #HUE_GREEN
-        sta huec
-        jmp vs_open
-
-vs_match:
         lda #6
         sta hmodes + 1
         sta hmodes + 2
@@ -700,60 +761,115 @@ vs_match:
         HEAD 0, "!!! MATCH !!!"
         HEAD 1, "YOUR POKEY HAS THE"
         HEAD 2, "BATTLEZONE TRAIT"
-        PRINT 0, 0, "ON A BATTLEZONE BOARD THIS CHIP COULD"
-        PRINT 1, 0, "CORRUPT THE SCORE AT GAME START. YOU MAY"
-        PRINT 2, 0, "HAVE FOUND THE CAUSE OF A DECADES-OLD"
-        PRINT 3, 0, "MYSTERY. YOUR ATARI IS FINE: THIS ONLY"
-        PRINT 4, 0, "MATTERS TO BATTLEZONE."
-        PRINT 5, 0, "PLEASE PHOTOGRAPH THIS SCREEN, POST IT!"
-        lda #$0E
-        sta rowlum + 5
-        lda #6
-        jsr put_code_rows
-        PRINT 9, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
         lda #HUE_GREEN
         sta huec
         lda #1
         sta canim
         sta hud
-        jmp vs_open
-
-vs_rare:
+        rts
+@n1:    cmp #V_RARE
+        bne @n2
         HEAD 0, "RARE CHIP!"
         HEAD 1, "PLEASE POST IT!"
-        PRINT 0, 0, "WE HAVEN'T SEEN THIS ONE. IT DOESN'T"
-        PRINT 1, 0, "MATCH BATTLEZONE'S TRAIT, BUT IT SHOWS"
-        PRINT 2, 0, "HOW REAL POKEY CHIPS DIFFER. THANK YOU!"
-        lda #4
-        jsr put_code_rows
-        PRINT 8, 0, "POST THE CODE + A PHOTO OF THIS SCREEN:"
-        PRINT 9, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
         ldx ispal
         lda hue_amber, x
         sta huec
-        jmp vs_open
-
-vs_emu:
+        rts
+@n2:    cmp #V_EMU
+        bne @n3
         HEAD 0, "EMULATOR"
         HEAD 1, "DETECTED"
-        PRINT 0, 0, "REAL HARDWARE NEEDED FOR THIS ONE. NO"
-        PRINT 1, 0, "CHEATING! THIS EMULATOR'S POKEY HOLDS"
-        PRINT 2, 0, "RANDOM BETWEEN UPDATES, SO A SCAN CAN'T"
-        PRINT 3, 0, "SEE THE CHIP'S CLOCK-BY-CLOCK SEQUENCE."
-        lda #4
-        jsr put_code_rows
-        PRINT 7, 0, "EMULATOR AUTHORS: COMPARE THIS CODE."
-        PRINT 9, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
-        lda #HUE_GREEN
+        jmp @g
+@n3:    HEAD 0, "YOUR POKEY IS"
+        HEAD 1, "INNOCENT"
+@g:     lda #HUE_GREEN
         sta huec
-        ; fall through
+        rts
 
-vs_open:
-        PRINT 10, 0, "START: DEEP SCAN (7 MIN)  OPTION: TUNE"
-        PRINT 11, 0, "SELECT: RAW DATA (FOR THE CURIOUS)"
+; after a deep scan: the verdict, the deep scan's counts, one code for both
+combined_screen:
+        lda dfull
+        beq @inc
+        PRINT 0, 0, "DEEP SCAN: 1,048,576 TRIALS, COMPLETE."
+        jmp @t
+@inc:   SETPTR 0, 0
+        jsr put_incomplete
+        lda #$0E
+        sta rowlum
+@t:     PRINT 1, 0, "TEMP1=$88 (SCORE CORRUPTING):"
+        jsr n88_num
+        lda #8
+        jsr putdec
+        lda #0                  ; the two commonest triples (sorted by count)
+        sta gi
+@e:     lda gi
+        cmp nent
+        bcc *+5
+        jmp @c
+        clc
+        adc #8
+        jsr row_ptr
+        STR "TOP "
+        ldx gi
+        lda e_r1, x
+        jsr puthex
+        jsr space
+        ldx gi
+        lda e_r2, x
+        jsr puthex
+        jsr space
+        ldx gi
+        lda e_r3, x
+        jsr puthex
+        ldx gi
+        lda e_c, x
+        beq @c1
+        STR " AT 219:"
+        jmp @c2
+@c1:    STR " AT 221:"
+@c2:    ldx gi
+        lda e_n0, x
+        sta num
+        lda e_n1, x
+        sta num + 1
+        lda e_n2, x
+        sta num + 2
+        lda e_n3, x
+        sta num + 3
+        lda #8
+        jsr putdec
+        STR " $"
+        ldx gi
+        lda e_r3, x
+        sta r3v
+        lda e_r2, x
+        jsr temp1_ab
+        jsr puthex
+        lda gi
+        clc
+        adc #8
+        tax
+        lda #$06
+        sta rowlum, x
+        inc gi
+        lda gi
+        cmp #2
+        beq *+5
+        jmp @e
+@c:     lda #2
+        jsr put_code_rows
+        PRINT 5, 0, "PHOTOGRAPH THIS SCREEN TOO, POST IT AT"
+        PRINT 6, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
+        PRINT 10, 0, "START: DEEP SCAN AGAIN  OPTION: TUNE"
+        PRINT 11, 0, "SELECT: RAW DATA AND DEEP SCAN PAGES"
+        lda #$0E
+        sta rowlum + 5
         lda #$06
         sta rowlum + 10
         sta rowlum + 11
+        ; fall through
+
+vs_open:
         jsr open_vscreen
         lda #3
         sta uistate
@@ -762,6 +878,62 @@ vs_open:
         lda #0
         sta vsound
         jmp verdict_sound
+@x:     rts
+
+; "INCOMPLETE: 123456 OF 1,048,576 TRIALS" at ptr
+put_incomplete:
+        STR "INCOMPLETE: "
+        ldx #3
+@c:     lda tr, x
+        sta num, x
+        dex
+        bpl @c
+        jsr putdec_l
+        STR " OF 1,048,576 TRIALS"
+        rts
+
+n88_num:                        ; num = n88
+        ldx #3
+@c:     lda n88, x
+        sta num, x
+        dex
+        bpl @c
+        rts
+
+; count88: n88 = trials whose triple gives TEMP1 = $88 (kept triples)
+count88:
+        ldx #3
+        lda #0
+@z:     sta n88, x
+        dex
+        bpl @z
+        sta gi
+@e:     lda gi
+        cmp nent
+        bcs @x
+        ldx gi
+        lda e_r3, x
+        sta r3v
+        lda e_r2, x
+        jsr temp1_ab
+        cmp #$88
+        bne @n
+        ldx gi
+        clc
+        lda n88
+        adc e_n0, x
+        sta n88
+        lda n88 + 1
+        adc e_n1, x
+        sta n88 + 1
+        lda n88 + 2
+        adc e_n2, x
+        sta n88 + 2
+        lda n88 + 3
+        adc e_n3, x
+        sta n88 + 3
+@n:     inc gi
+        jmp @e
 @x:     rts
 
 verdict_sound:
@@ -803,9 +975,17 @@ put_code_rows:
         jsr row_ptr
         STR "RESULT CODE  "
         ldx #0
-@c:     cpx #5
+@c:     lda codelen             ; dashes: 5-5-4 (quick) or 4-4-4-4 (combined)
+        cmp #16
+        beq @16
+        cpx #5
         beq @dash
         cpx #10
+        beq @dash
+        bne @ch
+@16:    txa
+        beq @ch
+        and #3
         bne @ch
 @dash:  stx gk
         lda #'-'
@@ -816,7 +996,7 @@ put_code_rows:
         jsr putc
         ldx gk
         inx
-        cpx #14
+        cpx codelen
         bne @c
         lda gi
         clc
@@ -877,11 +1057,14 @@ put_machine:
         rts
 
 ; ---------------------------------------------------------------- the flow after the sweep
-; main_after_sweep: verdict screen and its keys; deep scan and pages from there
+; Verdict (or combined) screen: START deep scan, SELECT pages, OPTION the tune; nothing else.
+; Pages: SELECT only (raw data; after a deep scan also its totals and minute by minute).
+; RESET reruns everything from the title (DOSINI, set at the start).
 show_verdict:
         lda #0
         sta page
         jsr verdict_screen
+        jsr key_sync            ; keys already held (from the scan or a page) don't count
 @l:     jsr render_scene
         lda verdict             ; MATCH: the tank blows up with the explosion sound
         cmp #V_MATCH
@@ -908,7 +1091,7 @@ show_verdict:
         sta page
         jmp show_page
 
-; text pages: 1 = raw data, 2 = deep scan results
+; text pages: 1 = raw data, 2 = deep scan totals, 3 = minute by minute
 show_page:
         lda #4
         sta uistate
@@ -917,45 +1100,268 @@ show_page:
         lda page
         cmp #2
         beq @r
+        cmp #3
+        beq @mn
         jsr draw_raw
         jmp @f
+@mn:    jsr draw_minutes
+        jmp @f
 @r:     jsr draw_results
-@f:     SETPTR 23, 0
-        lda deep_done
-        bne @a
-        STR "START: DEEP SCAN    SELECT: NEXT PAGE"
-        jmp @l
-@a:     STR "START: RUN AGAIN    SELECT: NEXT PAGE"
+@f:     PRINT 23, 0, "SELECT: NEXT PAGE"
+        jsr key_sync
 @l:     jsr wait_frame
         jsr poll_keys
-        lsr a
-        bcs @start
-        lsr a
-        bcc @l
-        lda page                ; SELECT: raw -> results (after a deep scan) -> verdict
-        cmp #1
-        bne @v
-        lda deep_done
+        and #2
+        beq @l
+        lda deep_done           ; SELECT: raw -> totals -> by minute (after a deep scan) -> verdict
         beq @v
-        lda #2
-        sta page
+        lda page
+        cmp #3
+        beq @v
+        inc page
         jmp show_page
 @v:     jmp show_verdict
-@start: lda deep_done
-        bne @again
-        jmp deep_scan
-@again: jmp run_all
 
 deep_scan:
         lda #5
         sta uistate
+        lda #0
+        sta dfull
         jsr scan_prepare
+        jsr wait_release        ; START from the verdict screen: let go first
         jsr do_bz
+        jsr sort_entries
+        jsr count88
+        jsr make_code2
         lda #1
         sta deep_done
-        lda #2
-        sta page
-        jmp show_page
+        sta vsound              ; the verdict's sound again: the scan has finished
+        jmp show_verdict
+
+; ---------------------------------------------------------------- deep scan, minute by minute
+; Minutes are counted in video frames (3595 NTSC, 2992 PAL) from the start of the deep scan,
+; so warm-up drift shows. minute_tick runs after every trial, outside the timed code.
+minutes_clear:
+        lda #0
+        sta minute
+        sta mbase
+        sta fcnt
+        sta fcnt + 1
+        sta lastvc
+        tax
+@z:     sta e_m0, x
+        sta e_m1, x
+        sta e_m2, x
+        inx
+        bne @z
+        ldx #15
+@t:     sta mtr0, x
+        sta mtr1, x
+        sta mtr2, x
+        dex
+        bpl @t
+        rts
+
+minute_tick:
+        ldx minute
+        inc mtr0, x
+        bne @v
+        inc mtr1, x
+        bne @v
+        inc mtr2, x
+@v:     lda VCOUNT              ; a new frame when VCOUNT has gone down since the last trial
+        cmp lastvc
+        sta lastvc
+        bcs @x
+        inc fcnt
+        bne @c
+        inc fcnt + 1
+@c:     ldy ispal
+        lda fcnt
+        cmp fpm_lo, y
+        bne @x
+        lda fcnt + 1
+        cmp fpm_hi, y
+        bne @x
+        lda #0
+        sta fcnt
+        sta fcnt + 1
+        lda minute
+        cmp #14                 ; the 15th row takes the rest
+        bcs @x
+        inc minute
+        lda minute
+        asl a
+        asl a
+        asl a
+        asl a
+        sta mbase
+@x:     rts
+
+; pm_inc: X = triple slot: count it in this minute
+pm_inc: txa
+        clc
+        adc mbase
+        tay
+        lda e_m0, y
+        clc
+        adc #1
+        sta e_m0, y
+        bcc @r
+        lda e_m1, y
+        adc #0
+        sta e_m1, y
+        bcc @r
+        lda e_m2, y
+        adc #0
+        sta e_m2, y
+@r:     rts
+
+; the page: top three triples (A, B, C) and TEMP1=$88 trials in each minute
+draw_minutes:
+        lda #0
+        sta inv
+        jsr sort_entries
+        PRINT 0, 0, "DEEP SCAN, MINUTE BY MINUTE"
+        PRINT 1, 0, "COUNTS OF THE TOP 3 TRIPLES (R1 R2 R3"
+        PRINT 2, 0, "CLK) AND OF TEMP1=$88 TRIALS:"
+        lda #0
+        sta gi                  ; A, B, C on rows 3-5
+@lab:   lda gi
+        cmp nent
+        bcs @hd
+        clc
+        adc #3
+        jsr row_ptr
+        ldx gi
+        lda abc_t, x
+        jsr putc
+        lda #'='
+        jsr putc
+        ldx gi
+        lda e_r1, x
+        jsr puthex
+        jsr space
+        ldx gi
+        lda e_r2, x
+        jsr puthex
+        jsr space
+        ldx gi
+        lda e_r3, x
+        jsr puthex
+        jsr space
+        ldx gi
+        lda e_c, x
+        beq @c1
+        STR "219"
+        jmp @c2
+@c1:    STR "221"
+@c2:    inc gi
+        lda gi
+        cmp #3
+        bne @lab
+@hd:    PRINT 6, 0, "MN  TRIALS      A      B      C    $88"
+        lda #0
+        sta gj                  ; minute
+@row:   lda gj
+        clc
+        adc #7
+        jsr row_ptr
+        lda gj
+        clc
+        adc #1
+        ldx #2
+        jsr putdec_a
+        ldx gj
+        lda mtr0, x
+        sta num
+        lda mtr1, x
+        sta num + 1
+        lda mtr2, x
+        sta num + 2
+        lda #0
+        sta num + 3
+        lda #8
+        jsr putdec
+        lda #0
+        sta gi
+@col:   lda gi                  ; A, B, C
+        cmp nent
+        bcs @blank
+        jsr pm_num
+        lda #7
+        jsr putdec
+        jmp @cn
+@blank: STR "       "
+@cn:    inc gi
+        lda gi
+        cmp #3
+        bne @col
+        lda #0                  ; TEMP1=$88: every kept triple that gives it
+        sta n88
+        sta n88 + 1
+        sta n88 + 2
+        sta gi
+@e:     lda gi
+        cmp nent
+        bcs @ep
+        ldx gi
+        lda e_r3, x
+        sta r3v
+        lda e_r2, x
+        jsr temp1_ab
+        cmp #$88
+        bne @en
+        jsr pm_num
+        lda n88
+        clc
+        adc num
+        sta n88
+        lda n88 + 1
+        adc num + 1
+        sta n88 + 1
+        lda n88 + 2
+        adc num + 2
+        sta n88 + 2
+@en:    inc gi
+        jmp @e
+@ep:    lda n88
+        sta num
+        lda n88 + 1
+        sta num + 1
+        lda n88 + 2
+        sta num + 2
+        lda #0
+        sta num + 3
+        lda #7
+        jsr putdec
+        lda gj
+        cmp minute
+        beq @end
+        inc gj
+        jmp @row
+@end:   PRINT 22, 0, "MINUTES OF REAL TIME; THE LAST IS PART."
+        rts
+
+; pm_num: num = count of sorted triple gi in minute gj
+pm_num: ldx gi
+        lda gj
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc e_id, x
+        tay
+        lda e_m0, y
+        sta num
+        lda e_m1, y
+        sta num + 1
+        lda e_m2, y
+        sta num + 2
+        lda #0
+        sta num + 3
+        rts
 
 ; ---------------------------------------------------------------- result code
 ; 70 bits, written as 14 characters from a 32-letter alphabet without 0, O, 1 or I:
@@ -963,38 +1369,77 @@ deep_scan:
 ;   two's complement for offsets), PAL 1, XL/XE 1, danger 2, varied clocks 8, best fit 8,
 ;   sweep code V 16, then a 12-bit check: CRC-16/CCITT-FALSE of the first 58 bits and 6 zero
 ;   bits, low 12 bits. tools/pokeymodel.py --code decodes it.
+; Result codes. Quick code (after the sweep), 14 characters, 70 bits: version 1 (2 bits),
+; class 3, parameter 17, PAL 1, XL 1, danger 2, varied 8, best match 8, sweep digest 16, then a
+; 12-bit check. Combined code (after a deep scan), 16 characters, 80 bits: version 2, class 3,
+; parameter 17, PAL 1, XL 1, danger 2, sweep digest 16, complete 1, trials/1024 10 (1023 when
+; complete), TEMP1=$88 count 15 (0 + 14 bits exact, or 1 + count/128), then the 12-bit check.
+; The check is CRC-16/CCITT-FALSE of the data bits padded with zeros to whole bytes, low 12 bits.
+; tools/pokeymodel.py --code decodes both.
 make_code:
+        lda #14
+        sta codelen
+        lda #2                  ; CRC over cbuf+2..9 (58 bits + 6 zeros)
+        sta gi
         jsr code_clear
         jsr code_fields
         lda #0
         ldx #6
         jsr pushbits
+        jsr code_check
+        jsr code_clear
+        jsr code_fields
+        jsr push_check
+        ldx #10                 ; 70 bits to the top of the 80
+@t:     jsr cshl
+        dex
+        bne @t
+        jmp code_chars
+
+make_code2:
+        lda #16
+        sta codelen
+        lda #1                  ; CRC over cbuf+1..9 (68 bits + 4 zeros)
+        sta gi
+        jsr code_clear
+        jsr code_fields2
+        lda #0
+        ldx #4
+        jsr pushbits
+        jsr code_check
+        jsr code_clear
+        jsr code_fields2
+        jsr push_check
+        jmp code_chars
+
+code_check:                     ; ck1:ck0 = check over cbuf+gi..cbuf+9
         jsr crc_init
-        ldx #1
+        ldx gi
 @c:     stx gk
         lda cbuf, x
         jsr crc_byte
         ldx gk
         inx
-        cpx #9
+        cpx #10
         bne @c
         lda crc
         sta ck0
         lda crc + 1
         and #$0F
         sta ck1
-        jsr code_clear
-        jsr code_fields
+        rts
+
+push_check:
         lda ck1
         ldx #4
         jsr pushbits
         lda ck0
         ldx #8
-        jsr pushbits
-        jsr cshl                ; 70 bits to the top of the 72
-        jsr cshl
+        jmp pushbits
+
+code_chars:                     ; codelen characters from the top of cbuf
         ldx #0
-@s:     stx gk
+@s:     stx gj
         lda #0
         sta gv
         ldy #5
@@ -1004,22 +1449,23 @@ make_code:
         bne @b
         ldy gv
         lda code_alpha, y
-        ldx gk
+        ldx gj
         sta codebuf, x
         inx
-        cpx #14
+        cpx codelen
         bne @s
         rts
 
 code_clear:
         lda #0
-        ldx #8
+        ldx #9
 @z:     sta cbuf, x
         dex
         bpl @z
         rts
 
-cshl:   asl cbuf + 8
+cshl:   asl cbuf + 9
+        rol cbuf + 8
         rol cbuf + 7
         rol cbuf + 6
         rol cbuf + 5
@@ -1047,7 +1493,8 @@ pushbits:
         dec gn
         bne @p
         rts
-@in:    rol cbuf + 8
+@in:    rol cbuf + 9
+        rol cbuf + 8
         rol cbuf + 7
         rol cbuf + 6
         rol cbuf + 5
@@ -1058,8 +1505,7 @@ pushbits:
         rol cbuf
         rts
 
-code_fields:
-        lda #1
+code_head:                      ; version (A), class, parameter, PAL, XL, danger
         ldx #2
         jsr pushbits
         lda class
@@ -1083,17 +1529,101 @@ code_fields:
         jsr pushbits
         lda danger
         ldx #2
+        jmp pushbits
+
+push_crcv:
+        lda crcv + 1
+        ldx #8
         jsr pushbits
+        lda crcv
+        ldx #8
+        jmp pushbits
+
+code_fields:
+        lda gi
+        pha
+        lda #1
+        jsr code_head
+        pla
+        sta gi
         lda varied
         ldx #8
         jsr pushbits
         lda bestm
         ldx #8
         jsr pushbits
-        lda crcv + 1
+        jmp push_crcv
+
+code_fields2:
+        lda gi
+        pha
+        lda #2
+        jsr code_head
+        pla
+        sta gi
+        jsr push_crcv
+        lda dfull
+        ldx #1
+        jsr pushbits
+        lda dfull               ; trials / 1024: 10 bits, 1023 when complete
+        beq @part
+        lda #3
+        ldx #2
+        jsr pushbits
+        lda #$FF
         ldx #8
         jsr pushbits
-        lda crcv
+        jmp @n88
+@part:  lda tr + 2
+        lsr a
+        lsr a
+        ldx #2
+        jsr pushbits
+        lda tr + 2
+        and #3
+        sta gv
+        lda tr + 1
+        lsr a
+        lsr a
+        sta gn
+        lda gv
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        ora gn
+        ldx #8
+        jsr pushbits
+@n88:   lda n88 + 2             ; TEMP1=$88 trials: exact below 16384
+        ora n88 + 3
+        bne @big
+        lda n88 + 1
+        cmp #$40
+        bcs @big
+        lda #0
+        ldx #1
+        jsr pushbits
+        lda n88 + 1
+        ldx #6
+        jsr pushbits
+        lda n88
+        ldx #8
+        jmp pushbits
+@big:   lda #1                  ; else count / 128
+        ldx #1
+        jsr pushbits
+        lda n88 + 1
+        asl a
+        lda n88 + 2
+        rol a
+        ldx #6
+        jsr pushbits
+        lda n88
+        asl a
+        lda n88 + 1
+        rol a
         ldx #8
         jmp pushbits
 
@@ -1136,10 +1666,15 @@ code_param:
 
         .segment "RODATA"
 code_alpha: .byte "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+abc_t:      .byte "ABC"
+fpm_lo:     .byte <3595, <2992  ; video frames a minute: NTSC, PAL
+fpm_hi:     .byte >3595, >2992
 head_lo:    .byte <HEADBUF, <(HEADBUF + 20), <(HEADBUF + 40)
 hue_amber:  .byte $10, $20      ; NTSC, PAL
 rd_clk_lo:  .byte 94, 95, 96, <219, <221
 rd_clk_hi:  .byte 0, 0, 0, >219, >221
 rd_idx:     .byte 94 - SW_FIRST, 95 - SW_FIRST, 96 - SW_FIRST, 219 - SW_FIRST, 221 - SW_FIRST
+        .segment "FONTDATA"     ; loaded straight to FONT ($7000), not copied
         .include "font.inc"
+        .assert font_data = FONT, error, "the character set must load at FONT"
         .segment "CODE"

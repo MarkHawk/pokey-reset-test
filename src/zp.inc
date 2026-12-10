@@ -41,14 +41,20 @@ gk      = $EC
 gv      = $ED
 gn      = $EE
 hud     = $EF
-cbuf    = $F0           ; 9: result code bits
-ck0     = $F9
-ck1     = $FA
+cbuf    = $F0           ; 10: result code bits (80)
+dfull   = $FA           ; 1 = the deep scan ran all 1,048,576 trials
+ck0     = $CE
+ck1     = $CF
 bl_y    = $FB
 bl_i    = $FC
 bl_r    = $FD
 bl_v    = $FE
 boomed  = $FF
+minute  = $38           ; deep scan: minute 0-15 (by video frames)
+mbase   = $39           ; minute * 16
+fcnt    = $3A           ; 2: frames in this minute
+lastvc  = $3C
+wobble  = $3D           ; 1 = ask for the deep scan on the verdict screen
 uistate = $3E           ; for tools/mame_check.lua: 1 title, 2 scan, 3 verdict, 4 text page, 5 deep scan
 mirror  = $3F           ; 1 = draw the tank mirrored (gfx.s)
 

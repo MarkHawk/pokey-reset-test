@@ -27,12 +27,14 @@
 SCREEN   = $6200                        ; 40 x 24 text screen
 DL_FULL  = $65C0                        ; 32 bytes, straight after it
 BAND_A   = $6600                        ; graphics band, 64 lines x 40 bytes, buffer A
-BAND_B   = $7000                        ; graphics band, buffer B (neither crosses a 4K line)
-DL_V     = $7A00                        ; title / verdict display list (under 100 bytes)
-HEADBUF  = $7A80                        ; 3 headline rows x 20
-STATBUF  = $7B00                        ; 2 status lines (80 bytes) shown during trials
-DL_STAT  = $7B60                        ; 9 bytes
-FONT     = $7C00                        ; the character set (copied from font_data)
+FONT     = $7000                        ; the character set, loaded in place (below $7C20: see below)
+BAND_B   = $7400                        ; graphics band, buffer B (neither crosses a 4K line)
+DL_V     = $7E00                        ; title / verdict display list (under 100 bytes)
+HEADBUF  = $7E80                        ; 3 headline rows x 20
+STATBUF  = $7F00                        ; 2 status lines (80 bytes) shown during trials
+DL_STAT  = $7F60                        ; 9 bytes
+; On a 32K machine the OS puts its screen at $7C20-$7FFF and clears it whenever it starts (at
+; boot and on RESET, before DOSINI brings us back). Only buffers rebuilt at run time live there.
 VDSLST   = $0200                        ; OS vectors: display list interrupt,
 VVBLKI   = $0222                        ; immediate vertical blank
 MAXENT   = 16                           ; distinct Battlezone triples kept
@@ -110,6 +112,8 @@ C_NOFIT = 6
         .segment "XEXHDR"
         .word $FFFF
         .word prog_start, prog_end - 1
+        .segment "FONTHDR"              ; the character set: its own XEX segment at FONT
+        .word FONT, FONT + $3FF
         .segment "RUNHDR"
         .word $02E0, $02E1, prog_start
         .segment "BOOTHDR"
@@ -170,6 +174,15 @@ prog_start:
         sta GRAFP2
         sta GRAFP3
         sta GRAFM
+        lda #<prog_start        ; RESET: the OS warm start calls DOSINI when BOOT? bit 0 is
+        sta DOSINI              ; set: send it back here, so RESET reruns the test from the
+        lda #>prog_start        ; title (the program never returns to DOS or BASIC)
+        sta DOSINI + 1
+        lda BOOTQ
+        ora #1
+        sta BOOTQ
+        lda #0
+        sta COLDST              ; a warm start, not a cold one
         jsr memcheck            ; stops here, with a message, on a 16K machine
         jsr detect
         jsr make_poly
@@ -196,7 +209,9 @@ boot_init:
 ; ---------------------------------------------------------------- memory check (below $4000)
 ; On a 16K machine the program's upper part never loaded: say so with the machine's own
 ; character set and stop. Everything this needs is in the first 16K.
-memcheck:
+memcheck:                       ; (and put the byte at $7FF0 back as it was)
+        lda $7FF0
+        sta tmp
         lda #$55
         sta $7FF0
         cmp $7FF0
@@ -205,6 +220,8 @@ memcheck:
         sta $7FF0
         cmp $7FF0
         bne @no
+        lda tmp
+        sta $7FF0
         rts
 @no:    ldx #0
 @d:     lda mc_dl, x
@@ -815,6 +832,7 @@ do_bz:
         sta oth, x
         dex
         bpl @z
+        jsr minutes_clear       ; per-minute counts (ui.s)
         jsr show_status
         jsr status_deep
 @loop:  jsr gate
@@ -829,21 +847,33 @@ do_bz:
         stx r2v
         sty r1v
         jsr tally
+        jsr minute_tick         ; count video frames: which minute of the deep scan this is
+        lda CONSOL              ; START stops early (checked after every trial, outside the
+        and #1                  ; timed code, so a short press is caught)
+        beq @stop1
         inc tr
         bne @loop
         inc tr + 1
         bne @t2
         inc tr + 2
 @t2:    jsr show_trials
-        lda CONSOL
-        and #7
-        cmp #7
-        bne @stop
+        lda CONSOL              ; START stops early (SELECT and OPTION do nothing)
+        and #1
+        beq @stop
         lda tr + 2
         cmp #$10                ; 1,048,576 = $100000
         bne @loop
+        lda #1
+        sta dfull
         rts
-@stop:  jmp wait_release
+@stop1: inc tr                  ; this trial was counted: count it in tr too
+        bne @stop
+        inc tr + 1
+        bne @stop
+        inc tr + 2
+@stop:  lda #0
+        sta dfull
+        jmp wait_release
 
 show_trials:
         jsr deep_progress
@@ -881,7 +911,7 @@ tally:  ldx #0
         inc e_n2, x
         bne @d
         inc e_n3, x
-@d:     rts
+@d:     jmp pm_inc              ; and in this minute's column (ui.s)
 @n:     inx
         bne @s
 @new:   cpx #MAXENT
@@ -900,14 +930,16 @@ tally:  ldx #0
         sta e_n1, x
         sta e_n2, x
         sta e_n3, x
+        txa
+        sta e_id, x
         inc nent
-        rts
-@oth:   inc oth
-        bne @d
+        jmp pm_inc
+@oth:   inc oth                 ; not kept: no per-minute count
+        bne @o
         inc oth + 1
-        bne @d
+        bne @o
         inc oth + 2
-        rts
+@o:     rts
 
 ; ---------------------------------------------------------------- analysis (same rules as pokeymodel.py --sweep)
 analyse:
@@ -1435,6 +1467,8 @@ draw_results:
         lda crcn
         jsr puthex
         ; Battlezone mode
+        lda dfull
+        beq @inc
         PRINT 12, 0, "BATTLEZONE MODE, TRIALS"
         ldx #3
 @tc:    lda tr, x
@@ -1443,6 +1477,14 @@ draw_results:
         bpl @tc
         lda #8
         jsr putdec
+        jmp @hd
+@inc:   lda #$80
+        sta inv
+        SETPTR 12, 0
+        jsr put_incomplete
+        lda #0
+        sta inv
+@hd:
         PRINT 13, 0, " R1 R2 R3 CLK    COUNT TEMP1(B6)"
         jsr sort_entries
         lda #0
@@ -1702,6 +1744,12 @@ sort_entries:                   ; by count, largest first (selection sort, at mo
         bcc @o
 @x:     rts
 swap_xy:
+        lda e_id, x
+        pha
+        lda e_id, y
+        sta e_id, x
+        pla
+        sta e_id, y
         lda e_r1, x
         pha
         lda e_r1, y
@@ -1918,8 +1966,16 @@ fy1:    .res 32
 fvx:    .res 32
 fvy:    .res 32
 falive: .res 32
-codebuf: .res 14                ; result code characters
+codebuf: .res 16                ; result code characters
+codelen: .res 1                 ; 14 (quick) or 16 (combined)
 dl_c0:  .res 24                 ; colours per display list interrupt
 dl_c1:  .res 24
 rowlum: .res 12                 ; brightness of each text row
 hmodes: .res 3                  ; ANTIC mode of each headline row
+e_id:   .res MAXENT             ; each triple's slot in the per-minute tables (kept through sorting)
+e_m0:   .res 256                ; per minute (16) and triple slot (16): 24-bit counts
+e_m1:   .res 256
+e_m2:   .res 256
+mtr0:   .res 16                 ; trials per minute, 24-bit
+mtr1:   .res 16
+mtr2:   .res 16

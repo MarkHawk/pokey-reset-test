@@ -13,6 +13,9 @@ COLPF2  = $D018
 COLBK   = $D01A
 PRIOR   = $D01B
 GRACTL  = $D01D
+BOOTQ   = $09           ; OS: BOOT? (bit 0: disk boot done, so warm start calls DOSINI)
+DOSINI  = $0C           ; OS: called on every warm start (RESET)
+COLDST  = $0244         ; OS: 0 = RESET is a warm start
 CONSOL  = $D01F         ; read: bit 0 START, 1 SELECT, 2 OPTION (0 = pressed)
 
 ; POKEY
