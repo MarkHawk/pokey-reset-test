@@ -20,7 +20,7 @@ body:
     id: readings
     attributes:
       label: Key readings line
-      description: The line under the code, starting with 94:
+      description: "The line under the code, starting with 94:"
       placeholder: "94:B3 95:6C 96:EC 219:A3 221:E8 VAR:0"
   - type: input
     id: machine
