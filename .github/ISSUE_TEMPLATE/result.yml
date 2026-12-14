@@ -57,7 +57,7 @@ body:
       label: Deep Scan run?
       description: Cold means just switched on; warm means the machine had been on for 30 minutes or more.
       options:
-        - none
+        - Not run
         - cold
         - warm
         - both, cold and warm
