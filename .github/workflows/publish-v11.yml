@@ -1,0 +1,70 @@
+name: Publish tested v1.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-v11.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: pokeyreset-preview-build
+          run-id: 49267973788
+          github-token: ${{ github.token }}
+          path: tested
+      - name: Publish and verify v1.1, then hide older release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s tested/dist/pokeyreset.xex
+          test -s tested/dist/pokeyreset.atr
+          test -s tested/docs/TIMING.md
+          git fetch origin v1.1-preview
+          sha=47d934cd317765c03376557c2c882bf4da7d1972
+          git checkout "$sha" -- src/pokeyreset.s src/ui.s
+          cp tested/dist/pokeyreset.xex tested/dist/pokeyreset.atr dist/
+          cp tested/docs/TIMING.md docs/TIMING.md
+          cat > /tmp/notes.md <<'EOF'
+          POKEY reset test v1.1 for the 1980 Battlezone arcade score investigation.
+          Tested by the project owner on Altirra 4.40 PAL XL/XE: MATCH, ALTIRRA-LIKE +7, zero varied clocks. Only real hardware counts.
+          The original measurement and deep scan are retained. Assembled timing verification and example builds passed. v1.1 MAME regression, runtime refresh-group and 9-bit diagnostics remain outstanding. Version number is on the title screen, not the verdict screen.
+          EOF
+          sha256sum dist/pokeyreset.xex dist/pokeyreset.atr >> /tmp/notes.md
+          if ! gh release view v1.1 >/dev/null 2>&1; then
+            gh release create v1.1 --target "$sha" --title "POKEY reset test v1.1" --notes-file /tmp/notes.md --latest dist/pokeyreset.xex dist/pokeyreset.atr docs/TIMING.md
+          fi
+          mkdir -p /tmp/check
+          gh release download v1.1 -p pokeyreset.xex -p pokeyreset.atr -D /tmp/check
+          cmp dist/pokeyreset.xex /tmp/check/pokeyreset.xex
+          cmp dist/pokeyreset.atr /tmp/check/pokeyreset.atr
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('README.md')
+          s=p.read_text()
+          s=s.replace('**Preview: tested in MAME only; first real-hardware results wanted.**','**Current version: v1.1. Altirra 4.40 tested; real-hardware results wanted.**')
+          s=s.replace('1. **Download** `pokeyreset.xex` from the\n   [Releases page](https://github.com/MarkHawk/pokey-reset-test/releases). If your device\n   prefers disk images, take `pokeyreset.atr` instead.','1. **Download v1.1:** [pokeyreset.xex](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1/pokeyreset.xex) or [pokeyreset.atr](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1/pokeyreset.atr).')
+          p.write_text(s)
+          p=Path('RELEASE_NOTES.md')
+          p.write_text('# v1.1\n\n'+Path('/tmp/notes.md').read_text())
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md RELEASE_NOTES.md src/pokeyreset.s src/ui.s dist/pokeyreset.xex dist/pokeyreset.atr docs/TIMING.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Make tested v1.1 the default download"
+            git push origin HEAD:main
+          fi
+          if gh release view v1.0-preview >/dev/null 2>&1; then
+            gh api --method PATCH repos/MarkHawk/pokey-reset-test/releases/476504052 -F draft=true
+          fi
+          gh release list
