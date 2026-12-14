@@ -1,6 +1,6 @@
 # The Battlezone Bug Hunt: a POKEY test for Atari 8-bit computers
 
-**Preview: tested in MAME only; first real-hardware results wanted.**
+**Current version: v1.1. Altirra 4.40 tested; real-hardware results wanted.**
 
 In 1980, Atari's Battlezone arcade machines sometimes showed impossible scores in the millions.
 Even Atari could never reproduce it. An investigation of the game code found a race in its
@@ -13,9 +13,7 @@ post. **Every result helps, "innocent" ones included.**
 
 ## How to run it
 
-1. **Download** `pokeyreset.xex` from the
-   [Releases page](https://github.com/MarkHawk/pokey-reset-test/releases). If your device
-   prefers disk images, take `pokeyreset.atr` instead.
+1. **Download v1.1:** [pokeyreset.xex](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1/pokeyreset.xex) or [pokeyreset.atr](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1/pokeyreset.atr).
 2. **Load it** like any game:
    - **SDrive-MAX, SIO2SD and other SD-card drives:** copy `pokeyreset.atr` to the card,
      mount it as D1: and switch on (or pick `pokeyreset.xex` if your drive loads .xex files).

@@ -1615,10 +1615,21 @@ put_class:
         lda class
         cmp #C_EXACT
         bne @b1
-        STR "EXACT (OFFSET 0) "
+        STR "OFFSET 0 "
         rts
 @b1:    cmp #C_OFF
         bne @b2
+        lda bestd
+        cmp #7
+        bne @offother
+        STR "ALTIRRA-LIKE +7 "
+        rts
+@offother:
+        cmp #$FE
+        bne @offnum
+        STR "OFFSET -2 "
+        rts
+@offnum:
         STR "OFFSET "
         lda bestd
         jsr putsd
@@ -1638,7 +1649,7 @@ put_class:
         rts
 @b3:    cmp #C_LAG
         bne @b4
-        STR "EMULATOR LAG, NOT A CHIP "
+        STR "MAME-LIKE "
         rts
 @b4:    cmp #C_FREE
         bne @b5
@@ -1657,7 +1668,7 @@ put_class:
         jsr putdec_l
         jsr space
         rts
-@b6:    STR "NO FIT: SEE RAW DATA "
+@b6:    STR "OTHER: SEE RAW DATA "
         rts
 
 ; temp1_of: A = halving read (angle from sv1+76); temp1_ab: A = angle read, r3v = halving read

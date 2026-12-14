@@ -412,7 +412,7 @@ title:
         PRINT 8, 2, "THE SCAN STARTS IN 5 SECONDS"
         PRINT 9, 2, "(OR PRESS START). HANDS OFF DURING"
         PRINT 10, 2, "THE SCAN: SILENCE IS NORMAL."
-        PRINT 11, 2, "POKEY RESET TEST V1.0"
+        PRINT 11, 2, "POKEY RESET TEST V1.1"
         lda #$0E
         sta rowlum + 8
         lda #$06
@@ -696,23 +696,23 @@ verdict_screen:
         cmp #V_MATCH
         beq *+5
         jmp @n1
-        PRINT 0, 0, "THIS CHIP COULD CORRUPT A BATTLEZONE"
-        PRINT 1, 0, "SCORE: MAYBE THE CAUSE OF A DECADES-OLD"
-        PRINT 2, 0, "MYSTERY! YOUR ATARI ITSELF IS FINE."
+        PRINT 0, 0, "THIS PATTERN COULD CORRUPT A BATTLEZONE"
+        PRINT 1, 0, "SCORE. ONLY REAL HARDWARE COUNTS."
+        PRINT 2, 0, "ALTIRRA CAN ALSO SHOW MATCH."
         jmp @c
 @n1:    cmp #V_RARE
         beq *+5
         jmp @n2
         PRINT 0, 0, "WE HAVEN'T SEEN THIS ONE. IT DOESN'T"
         PRINT 1, 0, "MATCH BATTLEZONE'S TRAIT, BUT IT SHOWS"
-        PRINT 2, 0, "HOW REAL POKEY CHIPS DIFFER. THANK YOU!"
+        PRINT 2, 0, "OTHER POSSIBLE POKEY BEHAVIOUR."
         jmp @c
 @n2:    cmp #V_EMU
         beq *+5
         jmp @n3
-        PRINT 0, 0, "REAL HARDWARE NEEDED. THIS EMULATOR'S"
-        PRINT 1, 0, "POKEY HOLDS RANDOM BETWEEN UPDATES, SO"
-        PRINT 2, 0, "THE SCAN CAN'T SEE THE CHIP'S SEQUENCE."
+        PRINT 0, 0, "MAME-LIKE BEHAVIOUR; NOT PROOF OF"
+        PRINT 1, 0, "EMULATION. RANDOM HOLDS BETWEEN"
+        PRINT 2, 0, "UPDATES. REAL HARDWARE COUNTS."
         PRINT 8, 0, "EMULATOR AUTHORS: COMPARE THIS CODE."
         lda #$06
         sta rowlum + 8
@@ -759,7 +759,7 @@ verdict_head:
         lda #3
         sta hrows
         HEAD 0, "!!! MATCH !!!"
-        HEAD 1, "YOUR POKEY HAS THE"
+        HEAD 1, "PATTERN FITS THE"
         HEAD 2, "BATTLEZONE TRAIT"
         lda #HUE_GREEN
         sta huec
@@ -769,7 +769,7 @@ verdict_head:
         rts
 @n1:    cmp #V_RARE
         bne @n2
-        HEAD 0, "RARE CHIP!"
+        HEAD 0, "OTHER BEHAVIOUR"
         HEAD 1, "PLEASE POST IT!"
         ldx ispal
         lda hue_amber, x
@@ -777,8 +777,8 @@ verdict_head:
         rts
 @n2:    cmp #V_EMU
         bne @n3
-        HEAD 0, "EMULATOR"
-        HEAD 1, "DETECTED"
+        HEAD 0, "MAME-LIKE"
+        HEAD 1, "BEHAVIOUR"
         jmp @g
 @n3:    HEAD 0, "YOUR POKEY IS"
         HEAD 1, "INNOCENT"
