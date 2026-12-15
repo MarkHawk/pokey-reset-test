@@ -15,28 +15,28 @@ Horizontal cycle of each event: SKCTL=0 write 5, SKCTL=7 write 61, reads 103, 43
 Executed instruction sequence (third read at 221; sleds shown once):
 
 ```
-$26E6  JMP abs $26E9
-$26E9  CMP # $C9
-$26ED  NOP
-$26EE  LDA # $00
-$26F0  STA abs $D20F
-$26F3  JMP abs $26F6
-$26F6  CMP # $C9
-$271A  NOP
-$271B  LDA # $07
-$271D  STA abs $D20F
-$2720  JMP abs $2723
-$2723  CMP # $C9
-$2743  CMP zp $EA
-$2745  LDY abs $D20A
-$2748  JMP abs $274B
-$274B  CMP # $C9
-$2773  NOP
-$2774  LDX abs $D20A
-$2777  JMP abs $277A
-$277A  CMP # $C9
-$27E2  NOP
-$27E3  LDA abs $D20A
+$26FD  JMP abs $2700
+$2700  CMP # $C9
+$2704  NOP
+$2705  LDA # $00
+$2707  STA abs $D20F
+$270A  JMP abs $270D
+$270D  CMP # $C9
+$2731  NOP
+$2732  LDA # $07
+$2734  STA abs $D20F
+$2737  JMP abs $273A
+$273A  CMP # $C9
+$275A  CMP zp $EA
+$275C  LDY abs $D20A
+$275F  JMP abs $2762
+$2762  CMP # $C9
+$278A  NOP
+$278B  LDX abs $D20A
+$278E  JMP abs $2791
+$2791  CMP # $C9
+$27F9  NOP
+$27FA  LDA abs $D20A
 ```
 
 ## Sweep
