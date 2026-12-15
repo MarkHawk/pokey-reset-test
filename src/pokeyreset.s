@@ -131,6 +131,7 @@ C_NOFIT = 6
 
 ; the release, as the title, verdict and combined screens show it (at most 8 characters)
 .define VERSION "V1.2"
+.assert .strlen(VERSION) <= 4, error, "VERSION: the deep-scan totals header has room for 4 characters"
 
 .macro STR text
         jsr puts_inline
@@ -1522,7 +1523,7 @@ draw_page:
 draw_results:
         lda #0
         sta inv
-        PRINT 0, 0, "DEEP SCAN RESULTS (POKEY RESET TEST 1.0)"
+        PRINT 0, 0, .concat("DEEP SCAN RESULTS, POKEY RESET TEST ", VERSION)   ; 40 characters with "V1.2"
         SETPTR 1, 0
         jsr put_machine
         PRINT 2, 0, "SWEEP 20-260 X64:"
