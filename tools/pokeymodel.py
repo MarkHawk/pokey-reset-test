@@ -373,7 +373,7 @@ def atari_fields(ks, main, cnt, alt, altn):
 CODE_ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'      # no 0, O, 1 or I
 CLASSES = ['exact (offset 0)', 'fixed offset', 'edge', 'emulator lag', 'free-running',
            'other start state', 'no fit']
-VERDICTS = {0: 'INNOCENT', 1: 'MATCH', 2: 'RARE', 3: 'EMULATOR'}
+VERDICTS = {0: 'INNOCENT', 1: 'MATCH', 2: 'OTHER BEHAVIOUR', 3: 'MAME-LIKE'}   # the screen's names
 CODE_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
                ('varied', 8), ('bestm', 8), ('crcv', 16)]                       # quick code, 14 characters
 CODE2_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
