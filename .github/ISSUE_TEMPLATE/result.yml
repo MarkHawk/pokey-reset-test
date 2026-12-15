@@ -23,6 +23,31 @@ body:
       description: "The line under the code, starting with 94:"
       placeholder: "94:B3 95:6C 96:EC 219:A3 221:E8 VAR:0"
   - type: input
+    id: timing_check
+    attributes:
+      label: Timing check line
+      description: "V1.2 and later: the line starting TIMING, under the behaviour line. On MAME-LIKE that line says EMULATOR AUTHORS instead; leave this empty then."
+      placeholder: "TIMING CHECK: OK (19 REFRESH GROUPS)"
+  - type: input
+    id: nine_bit_check
+    attributes:
+      label: 9-bit check line
+      description: "V1.2 and later: the line starting 9-BIT CHECK, under the timing check."
+      placeholder: "9-BIT CHECK: OK (00 DF EE 16 B9 SEEN)"
+  - type: dropdown
+    id: version
+    attributes:
+      label: Program version
+      description: The release shown at the bottom right of the verdict screen (V1.0 has none there; its title screen says V1.0).
+      options:
+        - V1.2
+        - V1.1.1
+        - V1.1
+        - V1.0
+        - Not sure
+    validations:
+      required: true
+  - type: input
     id: machine
     attributes:
       label: Machine model

@@ -1,6 +1,6 @@
 # The Battlezone Bug Hunt: a POKEY test for Atari 8-bit computers
 
-**Current version: v1.1.1. Checked in MAME 0.285 and (v1.1) Altirra 4.40; real-hardware results wanted.**
+**Current version: v1.2. Checked in MAME 0.285; real-hardware results wanted.**
 
 In 1980, Atari's Battlezone arcade machines sometimes showed impossible scores in the millions.
 Even Atari could never reproduce it. An investigation of the game code found a race in its
@@ -13,7 +13,7 @@ post. **Every result helps, "innocent" ones included.**
 
 ## How to run it
 
-1. **Download v1.1.1:** [pokeyreset.xex](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1.1/pokeyreset.xex) or [pokeyreset.atr](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1.1/pokeyreset.atr).
+1. **Download v1.2:** [pokeyreset.xex](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.2/pokeyreset.xex) or [pokeyreset.atr](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.2/pokeyreset.atr).
 2. **Load it** like any game:
    - **SDrive-MAX, SIO2SD and other SD-card drives:** copy `pokeyreset.atr` to the card,
      mount it as D1: and switch on (or pick `pokeyreset.xex` if your drive loads .xex files).
@@ -27,7 +27,8 @@ post. **Every result helps, "innocent" ones included.**
 3. **Wait for the verdict, then photograph it.** The title stays up for 5 seconds (press START
    to skip it). Then the scan takes about 15 seconds. It ignores every key, so you can't spoil
    it, and the silence is normal: the test resets the sound chip thousands of times, so it can't
-   play anything until it's done. When the verdict appears, **take a photo of the screen** before
+   play anything until it's done. At the end the screen goes blank for about a fifth of a second
+   while the 9-bit check runs. When the verdict appears, **take a photo of the screen** before
    pressing anything.
 
 You need an Atari with **32K of memory or more**: any XL or XE except a 600XL without a memory
@@ -40,7 +41,8 @@ When the scan finishes you get one of four verdicts, with a short tune. Each one
 **PHOTOGRAPH THIS SCREEN FIRST**, so the quick result is saved before anything else happens. These pictures come from
 the MAME emulator. MAME-LIKE is a real MAME result. The other three were made with example builds
 that force the verdict (they say EXAMPLE BUILD), so the numbers on them are not real results. Every
-result screen shows the release, **V1.1.1**, at the bottom right.
+result screen shows the release, **V1.2**, at the bottom right. (The pictures are from v1.1.1 and
+do not show the two check lines yet.)
 
 | | |
 |---|---|
@@ -64,11 +66,38 @@ Every verdict screen shows:
 - The behaviour line: what the program found (`OFFSET 0`, `OFFSET -2`, `ALTIRRA-LIKE +7`, another
   `OFFSET d CLOCKS`, `EDGE a/b CLOCKS`, `MAME-LIKE`, `FREE-RUNNING, NO RESET`, `OTHER START STATE n`
   or `OTHER: SEE RAW DATA`), and whether your machine is PAL or NTSC, XL/XE or 400/800.
-- The release, `V1.1.1`, at the bottom right.
+- **TIMING CHECK** (row 6): the program checking its own timing. See below.
+- **9-BIT CHECK** (row 7): a second, independent look at the chip's random-number generator. See
+  below.
+- The release, `V1.2`, at the bottom right.
+
+**The two check lines.** Neither changes the verdict.
+
+- `TIMING CHECK: OK (19 REFRESH GROUPS)`. The scan's clocks fall into 19 groups, by how many
+  memory-refresh cycles ANTIC steals between the reset and the read. If the program's timing is
+  right and your chip resets to one fixed offset, the same offset fits every group, and it does.
+- `TIMING SPLIT 80 (+3): VERDICT STANDS`. One group (here the one starting at clock 80) fits
+  another offset (+3) better than the result's own. That points to the program's timing in that
+  group, not to your chip, and **the verdict still stands**. Please post it: it tells us where the
+  timing model needs a look.
+- `TIMING SPLIT 226, NO FIT: VERDICT STANDS`. As SPLIT, but no offset from -16 to +16 fits more
+  than half of that group's clocks.
+- `TIMING CHECK: NOT POSSIBLE (NO OFFSET)`. The result has no fixed offset to check (for example
+  FREE-RUNNING or OTHER START STATE). On MAME-LIKE BEHAVIOUR this row shows the line for
+  emulator authors instead.
+- `9-BIT CHECK: OK (00 DF EE 16 B9 SEEN)`. With POKEY's generator switched to 9 bits and RANDOM
+  read once a scan line, the program saw the byte run 00 DF EE 16 B9, which the Altirra Hardware
+  Reference Manual gives for exactly that (section 5.5, "9/17-bit noise generator"). The reads
+  cover every position of the 9-bit sequence.
+- `9-BIT CHECK: FAIL (NO 00 DF EE 16 B9)`. The run was not seen. Please post it. We expect a
+  working chip to show OK, but that expectation rests on the manual and on emulators, not yet on
+  real chips, so a FAIL is a result to look into, not a sign that your Atari is broken.
+
+**What to photograph:** the whole verdict screen, as before. The two check lines are on it.
 
 If your chip gave different values from one trial to the next near the clocks that matter
-(clocks 90 to 100 or 215 to 225), or the verdict is OTHER BEHAVIOUR, the screen also says **YOUR CHIP
-WOBBLES NEAR THE CRITICAL CLOCK: PLEASE RUN THE DEEP SCAN (START)**. Then the deep scan really
+(clocks 90 to 100 or 215 to 225), or the verdict is OTHER BEHAVIOUR, the screen also says **CHIP
+WOBBLES: START RUNS THE DEEP SCAN**. Then the deep scan really
 helps: it shows how often the wobble lands on each value. Otherwise the deep scan is an optional
 extra.
 
@@ -179,21 +208,27 @@ what Altirra shows.
 ### The result code
 
 The quick code has fourteen characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, holding 70 bits:
-a version (2 bits, 1), the class (3), its parameter (17: the offset, edge or start state, or the
-number of distinct values), PAL (1), XL/XE (1), danger (2), varied clocks (8), the best fit (8),
-sweep code V (16, a CRC-16/CCITT of the 241 main values) and a 12-bit check (CRC-16/CCITT of the
-rest).
+a version (2 bits, 3 from v1.2), the class (3), its parameter (17: the offset, edge or start
+state, or the number of distinct values), PAL (1), XL/XE (1), danger (2), varied clocks (8), the
+best fit (8), sweep code V (12: the low 12 bits of a CRC-16/CCITT of the 241 main values), the
+timing check (2: 0 not possible, 1 OK, 2 SPLIT), the 9-bit check (2: 1 OK, 2 FAIL) and a 12-bit
+check (CRC-16/CCITT of the rest).
 
-After a deep scan the code has sixteen characters, 80 bits: version 2, the same class, parameter,
-PAL, XL/XE, danger and sweep code V, then whether the deep scan was complete (1), the trials run
-in 1,024s if it was stopped early (10), the number of TEMP1=$88 trials (15: exact up to 16,383,
-then in steps of 128) and the 12-bit check. The sweep always runs to the end, so an incomplete
+After a deep scan the code has sixteen characters, 80 bits: version 3, the same class, parameter,
+PAL, XL/XE, danger, sweep code V (12) and the two checks, then whether the deep scan was complete
+(1), the trials run in 1,024s if it was stopped early (10), the number of TEMP1=$88 trials (15:
+exact up to 16,383, then in steps of 128) and the 12-bit check.
+
+Codes from v1.0 to v1.1.1 have version 1 (14 characters) or 2 (16 characters), with the full
+16-bit sweep code V and no check fields. They are the same length, and the decoder tells them
+apart by the version and still decodes them. The sweep always runs to the end, so an incomplete
 result can only come from a deep scan stopped with START, and the decoder says so. To decode a
 code:
 
 ```
 python3 tools/pokeymodel.py --code B222C-23WBB-QF6B
 python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL    # the code a sweep file should give
+python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL 9FAIL   # the same, if the 9-bit check failed
 ```
 
 ### Timing
@@ -216,6 +251,18 @@ python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL    # the code a sweep file
   the self-test. The warm start clears the OS screen, which on a 32K machine is the top 1K of
   memory ($7C20 up), so only buffers the program rebuilds live there; the character set loads
   at $7000.
+- **Timing check.** The groups come from the same cycle model as the delay tables
+  (`tools/timing.py gen` writes them), and `tools/timing.py check` compares each clock's group
+  with the refresh cycles counted in the assembled code. On the Atari, the program finds the best
+  offset in each group and compares it with the result's.
+- **9-bit check.** After the sweep, with display DMA off, the program sets AUDCTL bit 7 and reads
+  RANDOM once a scan line (`STA WSYNC`, `LDA RANDOM`), 224 lines a frame from line 8, for 12
+  frames, looking for 00 DF EE 16 B9. The 9-bit generator repeats every 511 clocks and a line is
+  114 clocks (prime to 511), so reads a line apart step through every position.
+  `tools/timing.py check` proves from the assembled bytes that the read falls on the same cycle
+  of every line, that the slowest path of the loop still meets the next WSYNC (cycle 60 of 103,
+  counting all nine refresh cycles), that the reads stay on lines 8 to 234, clear of vertical
+  blank, and that 12 frames cover every position on NTSC (9 needed) and PAL (3 needed).
 - The title, graphics and music only run when no trial is running. Before each scan the program
   switches interrupts off and puts POKEY back as the scan needs it (AUDCTL = 0, all channels
   silent). The music sets SKCTL = 3 and AUDCTL = $50 itself.
@@ -237,6 +284,17 @@ and `media/deep-combined.png` is from that run. On PAL (`a800xlp`, data in `docs
 MAME also shows MAME-LIKE BEHAVIOUR (10 distinct values, 207 clocks varied), and its deep scan
 counted 103 TEMP1=$88 trials in 1,048,576, from two rare triples (`FF C3 19` and `FF 83 19` at
 clock 221). That comes from MAME's held values, not from any chip.
+
+**The 9-bit check in MAME (v1.2 development).** A first version of the check read across frame
+boundaries. In MAME 0.285 it failed on the NTSC 800XL and passed on the PAL 800XL and the 800.
+Logging the reads showed why: MAME's ANTIC does not release a CPU waiting on WSYNC during vertical
+blank (scan lines 248 onwards) until the next frame starts, so reads 15 lines (NTSC) or 65 lines
+(PAL) apart were missing, and on the NTSC 800XL the missing positions included the pattern's.
+Every read was what MAME's 9-bit generator held at that moment, so this was not MAME's lagged
+RANDOM. The manual says WSYNC works in vertical blank on the real machine, but the released check
+does not rely on it: it reads only on lines 8 to 234 of each frame. With that, MAME 0.285 shows
+**9-BIT CHECK: OK** on the NTSC and PAL 800XL and the 800. MAME's timing check is NOT POSSIBLE,
+because MAME-LIKE has no fixed offset.
 
 **Altirra** emulates POKEY clock by clock, and its manual says the generator "begins counting
 immediately" when SKCTL leaves the reset state. So in Altirra we expected a steady sweep that fits
@@ -306,7 +364,8 @@ files for MAME; none are included here.
 Built by Mark Hawkings with Claude's help (Anthropic's AI assistant), which wrote most of the code
 and text. Timing facts come from the
 [Altirra Hardware Reference Manual](https://www.virtualdub.org/downloads/Altirra%20Hardware%20Reference%20Manual.pdf)
-by Avery Lee. Music: Tchaikovsky, 1812 Overture (1880), chiptune arrangement for POKEY written for
+by Avery Lee, as is the 9-bit check's pattern, 00 DF EE 16 B9 (section 5.5, "9/17-bit noise
+generator", 2026-01-02 edition). Music: Tchaikovsky, 1812 Overture (1880), chiptune arrangement for POKEY written for
 this program. All code, graphics and the character set are original. Nothing from the Battlezone
 ROMs or the Atari operating system is included. The write-up of the bug is in
 [battlezone-score-bug](https://github.com/MarkHawk/battlezone-score-bug). MIT licence: see
