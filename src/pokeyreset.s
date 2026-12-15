@@ -130,7 +130,7 @@ C_NOFIT = 6
 .endmacro
 
 ; the release, as the title, verdict and combined screens show it (at most 8 characters)
-.define VERSION "V1.2-DEV"
+.define VERSION "V1.2"
 
 .macro STR text
         jsr puts_inline
