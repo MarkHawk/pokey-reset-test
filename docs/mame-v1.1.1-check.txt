@@ -1,0 +1,251 @@
+# pokeyreset v1.1.1: MAME 0.285 regression, 15 Dec 2026
+# tools/mame_check.sh, one job at a time. Times are emulated seconds. Results are in MAME, not hardware.
+# Release build: dist/pokeyreset.atr. ex0-ex3: example builds (FORCE=0..3), verdict mode.
+
+== ex0: a800xl, example build FORCE=0, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.442 verdict 0
+    32.442 code.txt: code B222C23WDCFZFW
+    37.448 snapshot verdict
+    38.600 snapshot raw data
+    38.767 ALL CHECKS PASSED
+-- code.txt
+code B222C23WDCFZFW
+verdict 0 class 1 bestd 1 bestm 241 varied 0 danger 0 pal 0 xl 1 wobble 0
+
+== ex1: a800xl, example build FORCE=1, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.442 verdict 1
+    32.442 code.txt: code BZZZM23WDCFXUU
+    37.448 snapshot verdict
+    38.600 snapshot raw data
+    38.767 ALL CHECKS PASSED
+-- code.txt
+code BZZZM23WDCFXUU
+verdict 1 class 1 bestd -2 bestm 241 varied 0 danger 2 pal 0 xl 1 wobble 0
+
+== ex2: a800xl, example build FORCE=2, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.442 verdict 2
+    32.442 code.txt: code E2224GL55CFZYT
+    37.448 snapshot verdict
+    38.600 snapshot raw data
+    38.767 ALL CHECKS PASSED
+-- code.txt
+code E2224GL55CFZYT
+verdict 2 class 4 bestd -13 bestm 12 varied 233 danger 0 pal 0 xl 1 wobble 1
+
+== ex3: a800xl, example build FORCE=3, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.442 verdict 3
+    32.442 code.txt: code D224UD455CFW9D
+    37.448 snapshot verdict
+    38.600 snapshot raw data
+    38.767 ALL CHECKS PASSED
+-- code.txt
+code D224UD455CFW9D
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0
+
+== ntsc: a800xl (NTSC), full
+     0.000 start, mode full; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    23.597 pressed Start during the scan, at sweep clock 47
+    24.932 pressed Select during the scan, at sweep clock 84
+    26.267 pressed Option during the scan, at sweep clock 119
+    27.602 pressed Space during the scan, at sweep clock 152
+    28.937 pressed Start during the scan, at sweep clock 185
+    32.442 PASS keys during the scan changed nothing: all 241 clocks swept, 9.8 s
+    32.458 verdict 3
+    32.458 code.txt: code D224UD455CFW9D
+    37.465 snapshot verdict
+    38.616 snapshot raw data
+    39.267 deep scan
+    89.465 pressed Select during the deep scan at 64874 trials
+    93.137 pressed Option during the deep scan
+    96.808 PASS SELECT and OPTION during the deep scan: still scanning
+   856.236 combined screen
+   856.236 PASS deep scan complete: 1,048,576 trials
+   856.236 PASS sweep data identical before and after the deep scan (1229 bytes)
+   856.236 combined code M224U8NVZZW225NY
+   856.236 snapshot combined screen
+   857.387 snapshot raw data after the deep scan
+   858.539 snapshot deep scan totals
+   859.690 snapshot minute by minute
+   860.842 PASS SELECT: back to the combined screen
+   860.858 ALL CHECKS PASSED
+-- code.txt
+code D224UD455CFW9D
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0
+-- code2.txt
+code M224U8NVZZW225NY
+
+== pal: a800xlp (PAL), full
+     0.000 start, mode full; keys found: Start Select Option Space no reset key
+    20.578 snapshot title
+    22.664 scan starts
+    23.867 pressed Start during the scan, at sweep clock 47
+    25.472 pressed Select during the scan, at sweep clock 84
+    27.076 pressed Option during the scan, at sweep clock 119
+    28.681 pressed Space during the scan, at sweep clock 153
+    30.285 pressed Start during the scan, at sweep clock 186
+    34.397 PASS keys during the scan changed nothing: all 241 clocks swept, 11.7 s
+    34.417 verdict 3
+    34.417 code.txt: code D224QEY53BQG76
+    40.434 snapshot verdict
+    41.818 snapshot raw data
+    42.600 deep scan
+   102.929 pressed Select during the deep scan at 64929 trials
+   107.342 pressed Option during the deep scan
+   111.754 PASS SELECT and OPTION during the deep scan: still scanning
+  1023.457 combined screen
+  1023.457 PASS deep scan complete: 1,048,576 trials
+  1023.457 PASS sweep data identical before and after the deep scan (1229 bytes)
+  1023.457 combined code M224Q4MEZZW2EYEE
+  1023.457 snapshot combined screen
+  1024.841 snapshot raw data after the deep scan
+  1026.225 snapshot deep scan totals
+  1027.609 snapshot minute by minute
+  1028.993 PASS SELECT: back to the combined screen
+  1029.013 ALL CHECKS PASSED
+-- code.txt
+code D224QEY53BQG76
+verdict 3 class 3 bestd -9 bestm 12 varied 207 danger 0 pal 1 xl 1 wobble 0
+-- code2.txt
+code M224Q4MEZZW2EYEE
+
+== stop: a800xl, stop (START at 200,000 trials)
+     0.000 start, mode stop; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.442 verdict 3
+    32.442 code.txt: code D224UD455CFW9D
+    37.448 snapshot verdict
+    37.949 deep scan
+   192.398 pressed START at 200008 trials
+   199.574 PASS START stopped the deep scan early: 200009 trials, marked incomplete
+   199.574 combined code M224U8NVSSE222BK
+   199.574 snapshot combined screen, incomplete
+   201.359 snapshot deep scan totals, incomplete
+   201.376 ALL CHECKS PASSED
+-- code.txt
+code D224UD455CFW9D
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0
+-- code2.txt
+code M224U8NVSSE222BK
+trials 200009
+
+== reset-xl: a800xl, reset
+     0.000 start, mode reset; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.442 verdict 3
+    32.442 code.txt: code D224UD455CFW9D
+    37.448 snapshot verdict
+    37.465 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    37.465 RESET on the verdict screen
+    37.749 PASS RESET on the verdict screen: back to the title
+    39.417 snapshot title after RESET
+    39.434 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    39.434 RESET on the title
+    39.718 PASS RESET on the title: back to the title
+    48.095 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    48.095 RESET during the scan
+    48.379 PASS RESET during the scan: back to the title
+    65.401 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    65.401 RESET on the raw data page
+    65.685 PASS RESET on the raw data page: back to the title
+    86.712 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    86.712 RESET during the deep scan
+    86.995 PASS RESET during the deep scan: back to the title
+   103.533 PASS after the last RESET: the scan ran again to a fresh verdict screen
+   103.533 code-after-reset.txt: code D224LD457JTVCW
+   103.533 snapshot verdict after RESET
+   103.550 ALL CHECKS PASSED
+-- code.txt
+code D224UD455CFW9D
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0
+-- code-after-reset.txt
+code D224LD457JTVCW
+verdict 3 class 3 bestd -9 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0
+
+== reset-600: a600xl -ramsize 32K, reset
+     0.000 start, mode reset; keys found: Start Select Option Space no reset key
+    19.909 snapshot title
+    22.462 scan starts
+    32.308 verdict 3
+    32.308 code.txt: code D224LD853BQEL9
+    37.315 snapshot verdict
+    37.331 RESET as the key does it: 6502 reset vector, PC=$C2B8
+    37.331 RESET on the verdict screen
+    37.615 PASS RESET on the verdict screen: back to the title
+    39.284 snapshot title after RESET
+    39.301 RESET as the key does it: 6502 reset vector, PC=$C2B8
+    39.301 RESET on the title
+    39.584 PASS RESET on the title: back to the title
+    47.962 RESET as the key does it: 6502 reset vector, PC=$C2B8
+    47.962 RESET during the scan
+    48.245 PASS RESET during the scan: back to the title
+    65.267 RESET as the key does it: 6502 reset vector, PC=$C2B8
+    65.267 RESET on the raw data page
+    65.551 PASS RESET on the raw data page: back to the title
+    86.561 RESET as the key does it: 6502 reset vector, PC=$C2B8
+    86.561 RESET during the deep scan
+    86.845 PASS RESET during the deep scan: back to the title
+   103.383 PASS after the last RESET: the scan ran again to a fresh verdict screen
+   103.383 code-after-reset.txt: code D224LD653WU4DK
+   103.383 snapshot verdict after RESET
+   103.400 ALL CHECKS PASSED
+-- code.txt
+code D224LD853BQEL9
+verdict 3 class 3 bestd -9 bestm 12 varied 179 danger 0 pal 0 xl 1 wobble 0
+-- code-after-reset.txt
+code D224LD653WU4DK
+verdict 3 class 3 bestd -9 bestm 12 varied 178 danger 0 pal 0 xl 1 wobble 0
+
+== reset-800: a800 -ramsize 48K, reset
+     0.000 start, mode reset; keys found: Start Select Option Space no reset key
+    19.125 snapshot title
+    21.678 scan starts
+    31.524 verdict 3
+    31.524 code.txt: code D224JD4546Z48W
+    36.530 snapshot verdict
+    36.547 RESET as the key does it: OS warm start, PC=$E474
+    36.547 RESET on the verdict screen
+    36.714 PASS RESET on the verdict screen: back to the title
+    38.383 snapshot title after RESET
+    38.399 RESET as the key does it: OS warm start, PC=$E474
+    38.399 RESET on the title
+    38.566 PASS RESET on the title: back to the title
+    46.944 RESET as the key does it: OS warm start, PC=$E474
+    46.944 RESET during the scan
+    47.111 PASS RESET during the scan: back to the title
+    64.133 RESET as the key does it: OS warm start, PC=$E474
+    64.133 RESET on the raw data page
+    64.299 PASS RESET on the raw data page: back to the title
+    85.327 RESET as the key does it: OS warm start, PC=$E474
+    85.327 RESET during the deep scan
+    85.493 PASS RESET during the deep scan: back to the title
+   102.031 PASS after the last RESET: the scan ran again to a fresh verdict screen
+   102.031 code-after-reset.txt: code D224JCS53BQEWR
+   102.031 snapshot verdict after RESET
+   102.048 ALL CHECKS PASSED
+-- code.txt
+code D224JD4546Z48W
+verdict 3 class 3 bestd -9 bestm 12 varied 177 danger 0 pal 0 xl 0 wobble 0
+-- code-after-reset.txt
+code D224JCS53BQEWR
+verdict 3 class 3 bestd -9 bestm 12 varied 172 danger 0 pal 0 xl 0 wobble 0
+
+== a400-16k: a400 -ramsize 16K, verdict (40 s)
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+
+== a400-16k: final MAME snapshot shows: POKEYRESET NEEDS 32K OF MEMORY OR MORE (the program stops there)
