@@ -32,7 +32,7 @@ body:
     id: nine_bit_check
     attributes:
       label: 9-bit check line
-      description: "V1.2 and later: the line starting 9-BIT CHECK, under the timing check."
+      description: "V1.2 and later: the line starting 9-BIT CHECK, under the timing check. It says OK or NOT SEEN; it is information only and never changes the verdict."
       placeholder: "9-BIT CHECK: OK (00 DF EE 16 B9 SEEN)"
   - type: dropdown
     id: version

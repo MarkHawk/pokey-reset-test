@@ -47,12 +47,13 @@ do not show the two check lines yet.)
 | | |
 |---|---|
 | <img src="media/verdict-innocent.png" width="400" alt="Example: YOUR POKEY IS INNOCENT, on green"> | **YOUR POKEY IS INNOCENT** (green). Your chip behaves the normal way, so on a Battlezone board it could not cause the bug. That is a useful result: please post it. (Example build.) |
-| <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). On a Battlezone board this chip could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build; there is also [a short video with sound](media/match-example.mp4).) |
+| <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). On a Battlezone board this chip could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build. There is also [a short video with sound](media/match-example.mp4), recorded in MAME from the MATCH example build, which says EXAMPLE BUILD on screen.) |
 | <img src="media/verdict-rare.png" width="400" alt="Example: OTHER BEHAVIOUR, PLEASE POST IT!, on amber"> | **OTHER BEHAVIOUR. PLEASE POST IT!** (amber). Your chip does something we haven't seen yet. It doesn't match the trait, but it shows other possible POKEY behaviour. Please post it. (Example build; this one also shows the deep-scan request.) |
 | <img src="media/verdict-emulator.png" width="400" alt="MAME-LIKE BEHAVIOUR, as MAME 0.285 shows it"> | **MAME-LIKE BEHAVIOUR.** RANDOM holds its value between updates, as MAME's POKEY does. That is not proof of emulation, but a real chip is not expected to do it, and the test can't see the reset behaviour through it. Emulator authors: the code is there for you to compare. (A real result, from MAME 0.285.) |
 
-**In Altirra?** Altirra shows MATCH (behaviour ALTIRRA-LIKE +7) because of how it models POKEY
-after a reset. That is not hardware evidence: only real hardware counts. See the write-up's
+**In Altirra?** v1.1 showed MATCH (behaviour ALTIRRA-LIKE +7) in Altirra 4.40, PAL XL/XE, because
+of how Altirra models POKEY after a reset. That is not hardware evidence: only real hardware counts.
+v1.2 has not been run in Altirra yet; if you run it there, results are welcome. See the write-up's
 [Altirra note](https://github.com/MarkHawk/battlezone-score-bug/blob/main/docs/altirra-check.md).
 
 Every verdict screen shows:
@@ -67,11 +68,11 @@ Every verdict screen shows:
   `OFFSET d CLOCKS`, `EDGE a/b CLOCKS`, `MAME-LIKE`, `FREE-RUNNING, NO RESET`, `OTHER START STATE n`
   or `OTHER: SEE RAW DATA`), and whether your machine is PAL or NTSC, XL/XE or 400/800.
 - **TIMING CHECK** (row 6): the program checking its own timing. See below.
-- **9-BIT CHECK** (row 7): a second, independent look at the chip's random-number generator. See
-  below.
+- **9-BIT CHECK** (row 7): a second, independent look at the chip's random-number generator,
+  for information only. See below.
 - The release, `V1.2`, at the bottom right.
 
-**The two check lines.** Neither changes the verdict.
+**The two check lines.** Neither changes the verdict. The 9-bit line is information only.
 
 - `TIMING CHECK: OK (19 REFRESH GROUPS)`. The scan's clocks fall into 19 groups, by how many
   memory-refresh cycles ANTIC steals between the reset and the read. If the program's timing is
@@ -89,9 +90,11 @@ Every verdict screen shows:
   read once a scan line, the program saw the byte run 00 DF EE 16 B9, which the Altirra Hardware
   Reference Manual gives for exactly that (section 5.5, "9/17-bit noise generator"). The reads
   cover every position of the 9-bit sequence.
-- `9-BIT CHECK: FAIL (NO 00 DF EE 16 B9)`. The run was not seen. Please post it. We expect a
-  working chip to show OK, but that expectation rests on the manual and on emulators, not yet on
-  real chips, so a FAIL is a result to look into, not a sign that your Atari is broken.
+- `9-BIT CHECK: NOT SEEN (00 DF EE 16 B9)`. The run was not seen. This is **information only and
+  never affects the verdict**. The pattern's only source is the Altirra manual, which does not say
+  it was checked on real hardware, so NOT SEEN is not a fault in your chip or your Atari. Please
+  post it anyway: real chips are how we find out what the line should say. (After a deep scan the
+  same result is shown as `9-BIT: OK` or `9-BIT: NOT SEEN`.)
 
 **What to photograph:** the whole verdict screen, as before. The two check lines are on it.
 
@@ -197,13 +200,19 @@ The rules are the same in the program and in `tools/pokeymodel.py`:
    does not reset the generator).
 4. Otherwise a search of all 131,071 start states: `OTHER START STATE n`, or `OTHER: SEE RAW DATA`.
 
-**Danger** comes from the sweep's own values at clock 96 (the angle read) and clocks 219 and 221
-(the halving read). TEMP1 is $88 when the angle read's low four bits are 3 and the halving read's
-bit 0 is 1 (with the game's timer bit 6 set, half of all starts). If any combination of the values
-seen there gives $88, the chip is a **MATCH**. Otherwise, an exact or fixed-offset fit is
+**Danger** comes from the sweep's own values at clock 96 (the angle read) and clock 221 (the
+halving read). TEMP1 is $88 when the angle read's low four bits are 3 and the halving read's bit 0
+is 1, with the game's timer bit 6 set (half of all starts). On those starts Battlezone always reads
+the halving bit at clock 221: it reads at 219 only when bit 6 is clear, where $88 cannot occur.
+That comes from counting the cycles in the game's code (the same in all three ROM sets) and agrees
+with all 714 `bzone`/`bzonea` game starts logged in MAME; the evidence is in
+[docs/DANGER-RULE.md](docs/DANGER-RULE.md). (v1.0 to v1.1.1 also counted the read at 219; on every
+saved sweep, including MAME's, the verdict is the same either way.) If any combination of the main
+and alternative values seen at 96 and 221 gives $88, the chip is a **MATCH**. Otherwise, an exact or fixed-offset fit is
 **INNOCENT**, `MAME-LIKE` is **MAME-LIKE BEHAVIOUR**, and anything else is **OTHER BEHAVIOUR**. Of
 the fixed offsets the fit tries (−16 to +16), −14, −2 and +7 give TEMP1=$88 in the model; +7 is
-what Altirra shows.
+what Altirra showed for v1.1. The deep scan still reads at 219 on half its trials and at 221 on the
+other half, but counts TEMP1=$88 on the 221 trials only.
 
 ### The result code
 
@@ -211,25 +220,29 @@ The quick code has fourteen characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, 
 a version (2 bits, 3 from v1.2), the class (3), its parameter (17: the offset, edge or start
 state, or the number of distinct values), PAL (1), XL/XE (1), danger (2), varied clocks (8), the
 best fit (8), sweep code V (12: the low 12 bits of a CRC-16/CCITT of the 241 main values), the
-timing check (2: 0 not possible, 1 OK, 2 SPLIT), the 9-bit check (2: 1 OK, 2 FAIL) and a 12-bit
+timing check (2: 0 not possible, 1 OK, 2 SPLIT), the 9-bit check (2: 1 OK, 2 NOT SEEN) and a 12-bit
 check (CRC-16/CCITT of the rest).
 
 After a deep scan the code has sixteen characters, 80 bits: version 3, the same class, parameter,
 PAL, XL/XE, danger, sweep code V (12) and the two checks, then whether the deep scan was complete
 (1), the trials run in 1,024s if it was stopped early (10), the number of TEMP1=$88 trials (15:
-exact up to 16,383, then in steps of 128) and the 12-bit check.
+exact up to 16,383, then in steps of 128; 221 trials only) and the 12-bit check.
 
 Codes from v1.0 to v1.1.1 have version 1 (14 characters) or 2 (16 characters), with the full
-16-bit sweep code V and no check fields. They are the same length, and the decoder tells them
-apart by the version and still decodes them. The sweep always runs to the end, so an incomplete
+16-bit sweep code V and no check fields, and their danger value and TEMP1=$88 count also used the
+halving read at 219. They are the same length, and the decoder tells them apart by the version and
+still decodes them. The sweep always runs to the end, so an incomplete
 result can only come from a deep scan stopped with START, and the decoder says so. To decode a
 code:
 
 ```
 python3 tools/pokeymodel.py --code B222C-23WBB-QF6B
 python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL    # the code a sweep file should give
-python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL 9FAIL   # the same, if the 9-bit check failed
+python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL 9NOTSEEN   # the same, if the 9-bit line said NOT SEEN
+python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL bz.txt     # and the combined code after a deep scan
 ```
+
+(`sweep.txt` and `bz.txt` are the files `tools/mame_check.sh` saves.)
 
 ### Timing
 
@@ -300,7 +313,8 @@ because MAME-LIKE has no fixed offset.
 immediately" when SKCTL leaves the reset state. So in Altirra we expected a steady sweep that fits
 the reset sequence at one fixed offset. In Altirra 4.40 (PAL XL/XE) v1.1 showed **MATCH**, behaviour
 `ALTIRRA-LIKE +7`, with 0 of 241 clocks varied: offset +7 is one that gives TEMP1=$88. That is how
-Altirra models POKEY after a reset, not hardware evidence. Emulators, even very good ones, are not
+Altirra models POKEY after a reset, not hardware evidence. v1.2 measures the same way but has not
+been run in Altirra; results from it are welcome. Emulators, even very good ones, are not
 hardware: only a real chip settles it. See the write-up's
 [Altirra note](https://github.com/MarkHawk/battlezone-score-bug/blob/main/docs/altirra-check.md).
 
@@ -356,6 +370,8 @@ files for MAME; none are included here.
 | `tools/mame_check.sh`, `tools/mame_check.lua`, `tools/mng2mp4.py` | the MAME runs and the video |
 | `tools/mkatr.py` | builds the bootable disk image |
 | `docs/TIMING.md` | timing proof, generated |
+| `docs/DANGER-RULE.md` | why danger uses the halving read at clock 221 only |
+| `docs/mame-v1.2-check.txt` | the MAME regression log for v1.2 |
 | `docs/forum-post.md` | draft of the forum post |
 | `.github/ISSUE_TEMPLATE/result.yml` | the result form |
 

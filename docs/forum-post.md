@@ -18,9 +18,10 @@ clock by clock, and shows a verdict in about 30 seconds: INNOCENT, OTHER BEHAVIO
 MATCH (siren, explosion and a burst of the 1812 Overture). Every result helps, including "innocent".
 Needs 32K; PAL or NTSC; writes nothing.
 
-Altirra shows MATCH, which is not hardware evidence; only a real Atari counts.
+In Altirra the previous version showed MATCH, which is not hardware evidence; only a real Atari
+counts. (v1.2 hasn't been run in Altirra yet: results from it are welcome too.)
 
-Download v1.1.1 (XEX and ATR, with source): https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.1.1
+Download v1.2 (XEX and ATR, with source): https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.2
 
 To reply, just post a photo of the verdict screen (it shows the result code and your machine),
 plus your machine model. If you ran the optional Deep Scan, add a photo of its results screen too.
