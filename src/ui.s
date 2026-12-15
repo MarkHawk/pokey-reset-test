@@ -986,7 +986,7 @@ n88_num:                        ; num = n88
         bpl @c
         rts
 
-; count88: n88 = trials whose triple gives TEMP1 = $88 (kept triples)
+; count88: n88 = trials whose triple gives TEMP1 = $88 (kept triples, 221 trials only: is88)
 count88:
         ldx #3
         lda #0
@@ -998,11 +998,7 @@ count88:
         cmp nent
         bcs @x
         ldx gi
-        lda e_r3, x
-        sta r3v
-        lda e_r2, x
-        jsr temp1_ab
-        cmp #$88
+        jsr is88
         bne @n
         ldx gi
         clc
@@ -1383,7 +1379,7 @@ draw_minutes:
         lda gi
         cmp #3
         bne @col
-        lda #0                  ; TEMP1=$88: every kept triple that gives it
+        lda #0                  ; TEMP1=$88: every kept triple that gives it (221 trials: is88)
         sta n88
         sta n88 + 1
         sta n88 + 2
@@ -1392,11 +1388,7 @@ draw_minutes:
         cmp nent
         bcs @ep
         ldx gi
-        lda e_r3, x
-        sta r3v
-        lda e_r2, x
-        jsr temp1_ab
-        cmp #$88
+        jsr is88
         bne @en
         jsr pm_num
         lda n88

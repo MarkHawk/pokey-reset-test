@@ -1124,15 +1124,16 @@ analyse:
         sta class
 @danger:
         jsr timing_check
-        ; from the sweep itself: angle read at 96, halving read at 219 / 221
+        ; from the sweep itself: angle read at 96, halving read at 221. Battlezone (ROBCHK) reads
+        ; the halving bit at 221 on every start with INTCT bit 6 set and the angle nibble 1-15, the
+        ; only starts that can give TEMP1=$88; its read at 219 happens only with bit 6 clear.
         lda #0
         sta danger
         lda sv1 + 76
         and #$0F
         cmp #3
         bne @sometimes
-        lda sv1 + 199
-        ora sv1 + 201
+        lda sv1 + 201
         and #1
         beq @sometimes
         lda #2
@@ -1146,21 +1147,14 @@ analyse:
         lda #1
         sta angle_opt_n
         sta halve_opt_n
-        sta halve_opt_n + 2
         lda sn2 + 76
         sta angle_opt_n + 1
-        lda sv1 + 199
-        sta halve_opt_v
-        lda sv2 + 199
-        sta halve_opt_v + 1
-        lda sn2 + 199
-        sta halve_opt_n + 1
         lda sv1 + 201
-        sta halve_opt_v + 2
+        sta halve_opt_v
         lda sv2 + 201
-        sta halve_opt_v + 3
+        sta halve_opt_v + 1
         lda sn2 + 201
-        sta halve_opt_n + 3
+        sta halve_opt_n + 1
         ldx #0
 @a1:    lda angle_opt_n, x      ; angle candidates: main and (if seen) alternative at clock 96
         beq @a1n
@@ -1177,7 +1171,7 @@ analyse:
         lda #1
         sta danger
 @h1n:   iny
-        cpy #4
+        cpy #2
         bne @h1
 @a1n:   inx
         cpx #2
@@ -1213,11 +1207,11 @@ analyse:
         sta crcn + 1
         rts
 
-; options for the "sometimes" test (filled from the sweep)
+; options for the "sometimes" test (filled from the sweep): main and alternative at 96 and 221
 angle_opt_v = opts
 angle_opt_n = opts + 2
 halve_opt_v = opts + 4
-halve_opt_n = opts + 8
+halve_opt_n = opts + 6
 
 ;---------------------------------------------------------------- self-checks (v1.2)
 ; timing_check: for a fixed-offset, edge or no-fit result, the best offset in each refresh group
@@ -1634,11 +1628,7 @@ draw_results:
         bne @d2
         STR " SOMETIMES DANGEROUS (TEMP1=$88) "
         jmp @d3
-@d2:    STR " NOT DANGEROUS: TEMP1 $"
-        lda sv1 + 199
-        jsr temp1_of
-        jsr puthex
-        STR "/$"
+@d2:    STR " NOT DANGEROUS: TEMP1(221) $"
         lda sv1 + 201
         jsr temp1_of
         jsr puthex
@@ -1687,13 +1677,9 @@ draw_results:
         cmp nent
         bcc @ex
         jmp @eo
-@ex:    ; count TEMP1=$88 entries in every row, show the first six
+@ex:    ; count TEMP1=$88 entries (221 trials) in every row, show the first six
         ldx ent_i
-        lda e_r3, x
-        sta r3v
-        lda e_r2, x
-        jsr temp1_ab
-        cmp #$88
+        jsr is88
         bne @e6
         ldx ent_i
         clc
@@ -1753,10 +1739,9 @@ draw_results:
         sta r3v
         lda e_r2, x
         jsr temp1_ab
-        pha
         jsr puthex
-        pla
-        cmp #$88
+        ldx ent_i               ; marked only at 221, as counted
+        jsr is88
         bne @enext
         STR " <<<"
 @enext: inc ent_i
@@ -1859,6 +1844,17 @@ put_class:
         rts
 @b6:    STR "OTHER: SEE RAW DATA "
         rts
+
+; is88: Z set if deep-scan entry X gives TEMP1=$88 at the game's halving read: a 221 trial only
+; (the game reads 219 only on starts with INTCT bit 6 clear, where TEMP1=$88 cannot occur)
+is88:   lda e_c, x
+        bne @x                  ; 219 trial: A = 1, Z clear
+        lda e_r3, x
+        sta r3v
+        lda e_r2, x
+        jsr temp1_ab
+        cmp #$88
+@x:     rts
 
 ; temp1_of: A = halving read (angle from sv1+76); temp1_ab: A = angle read, r3v = halving read
 temp1_of:

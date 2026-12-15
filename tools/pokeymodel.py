@@ -52,6 +52,12 @@ def temp1_of(v6, r1, r2):
     if r2 & 1: v = asr16(v)
     return v & 0xFF
 def danger(r1, r2): return (r1 & 0x0F) == 3 and (r2 & 1) == 1      # TEMP1 = $88 when bit 6 set
+# Danger rule (v1.2): angle read at clock 96, halving read at clock 221 only. In ROBCHK the halving
+# read is at 221 on every start with INTCT bit 6 set and angle nibble 1-15 (the only starts that can
+# give TEMP1=$88: nibble 3), at 219 only with bit 6 clear, and at 218 with bit 6 set and nibble 0
+# (bz-scorebug ext/derived/bzone.dis; MAME: 714 starts, 221/219/218 = 588/118/8). v1.0 to v1.1.1
+# also counted the read at 219.
+DANGER_C3 = 221
 
 READS = {'bzone': ('69E8', '6A47', '6A7D'), 'bzonea': ('69E8', '6A47', '6A7D'), 'bzonec': ('640B', '646A', '64A0')}
 
@@ -181,8 +187,12 @@ def main():
     tot = sum(v for k, v in cs.items()) if cs else 0
     c3s = collections.Counter()
     for k, v in (cs or {}).items(): c3s[k[2]] += v / tot
-    if not c3s: c3s = {219: 0.5, 221: 0.5}
-    print('halving read cycle shares: ' + ', '.join(f'{c}: {s:.2f}' for c, s in sorted(c3s.items())))
+    if c3s:
+        print('halving read cycle shares, all starts: ' + ', '.join(f'{c}: {s:.2f}' for c, s in sorted(c3s.items())))
+    # P(pair given bit 6): with INTCT bit 6 set the game reads the halving bit at 221 (218 only
+    # with angle nibble 0, which cannot give $88), so the pair is judged at 221 alone
+    c3s = {DANGER_C3: 1.0}
+    print(f'halving read for the pair (INTCT bit 6 set): clock {DANGER_C3}')
     res, ind, dq, perq = scenario_report(c2, c3s, W_LO, W_HI, F_STORE)
     import math
     NT = 2000   # assumed game starts in Atari's testing (assumption, for the "never seen" column)
@@ -309,17 +319,16 @@ def sweep(path, machine=()):
     print('  behaviour: ' + cls)
     a = main.get(96); h = [main.get(219), main.get(221)]
     if a is not None and None not in h:
-        t = [temp1_of(1, a, x) for x in h]
-        d = [danger(a, x) for x in h]
+        t = temp1_of(1, a, h[1])
         print(f'  Battlezone reads from the sweep: 42 ${main[42]:02X}, 96 ${a:02X}, 219 ${h[0]:02X}, 221 ${h[1]:02X}; '
-              f'TEMP1 (INTCT bit 6 set) ${t[0]:02X} / ${t[1]:02X}' +
-              ('  << DANGEROUS ($88)' if any(d) else '  (not dangerous)'))
+              f'TEMP1 (INTCT bit 6 set, halving read at 221) ${t:02X}' +
+              ('  << DANGEROUS ($88)' if danger(a, h[1]) else '  (not dangerous)'))
     if ks == list(range(20, 261)):
         f = atari_fields(ks, main, cnt, alt, altn)
         m = [x.upper() for x in machine]
         f['pal'] = 1 if 'PAL' in m else 0
         f['xl'] = 0 if '800' in m or '400' in m or '400/800' in m else 1
-        f['nine'] = 2 if '9FAIL' in m else 1          # the 9-bit check is not in the sweep data
+        f['nine'] = 2 if '9FAIL' in m else 1   # the 9-bit check is not in the sweep data
         print('  best offset by refresh group (first-last clock: offset, matches): ' + ', '.join(
             f'{a}-{b}: {d:+d} {mm}/{n}' for a, b, d, mm, n in group_offsets(main)))
         tg = (f'; first split at clock {groups()[f["tgrp"]][0]}, ' +
@@ -333,6 +342,14 @@ def sweep(path, machine=()):
               ('yes' if wob else 'no'))
         print(f'  result code for {"PAL" if f["pal"] else "NTSC"} {"XL/XE" if f["xl"] else "400/800"}: '
               f'{c[:5]}-{c[5:10]}-{c[10:]} ({VERDICTS[verdict_of(f)]})')
+        for bz in [x for x in machine if x.lower().endswith('.txt')]:
+            trials, tri = read_bz(bz)
+            n88 = deep_n88(tri)
+            c2 = code2_encode(f, trials, n88)
+            print(f'  deep scan {bz}: {trials:,} trials, {len(tri)} triples kept; TEMP1=$88 (221 trials only) '
+                  f'{n88:,}; at 219 as well, as v1.1.1 counted: '
+                  f'{sum(n for r1, r2, r3, c3, n in tri if danger(r2, r3)):,}')
+            print(f'  combined code: {c2[:4]}-{c2[4:8]}-{c2[8:12]}-{c2[12:]}')
 
 def atari_fields(ks, main, cnt, alt, altn):
     """The program's own analysis (src/pokeyreset.s, analyse), step for step, for the code."""
@@ -365,17 +382,34 @@ def atari_fields(ks, main, cnt, alt, altn):
                 q = (pos - 20) % N17; break
         if q is None: f['class'], f['param'] = 6, bestd
         else: f['class'], f['param'] = 5, q
-    a = main[96]; h = (main[219], main[221])
-    if (a & 0x0F) == 3 and ((h[0] | h[1]) & 1):
-        f['danger'] = 2
-    else:
-        angles = [main[96]] + ([alt[96]] if altn[96] else [])
-        halves = [main[219], main[221]] + ([alt[219]] if altn[219] else []) + ([alt[221]] if altn[221] else [])
-        f['danger'] = 1 if any((x & 0x0F) == 3 and (y & 1) for x in angles for y in halves) else 0
+    f['danger'] = danger_field(main, alt, altn)
     f['crcv'] = crc16([main[k] for k in ks])
     f['tcheck'], f['tgrp'], f['toff'] = timing_check(main, f)
     f['param'] &= 0x1FFFF
     return f
+
+def danger_field(main, alt, altn, c3s=(DANGER_C3,)):
+    """The danger field (0 none, 1 sometimes, 2 always) as analyse sets it: angle read at 96,
+    halving read at each clock in c3s (v1.2: 221 only; v1.0 to v1.1.1: 219 and 221)."""
+    if any(danger(main[96], main[c]) for c in c3s): return 2
+    angles = [main[96]] + ([alt[96]] if altn[96] else [])
+    halves = [v for c in c3s for v in [main[c]] + ([alt[c]] if altn[c] else [])]
+    return 1 if any(danger(x, y) for x in angles for y in halves) else 0
+
+def read_bz(path):
+    """A deep scan's kept triples as tools/mame_check.lua saves them (bz.txt): a line
+    'trials N complete C', then 'R1 R2 R3 CLOCK COUNT' per triple."""
+    trials, tri = 0, []
+    for ln in open(path):
+        f = ln.split()
+        if f[:1] == ['trials']: trials = int(f[1])
+        elif len(f) == 5: tri.append((int(f[0], 16), int(f[1], 16), int(f[2], 16), int(f[3]), int(f[4])))
+    return trials, tri
+
+def deep_n88(triples):
+    """TEMP1=$88 trials in a deep scan (as count88): triples (r1, r2, r3, halving clock, count);
+    only 221 trials count."""
+    return sum(n for r1, r2, r3, c3, n in triples if c3 == DANGER_C3 and danger(r2, r3))
 
 # refresh groups of the sweep: runs of clocks with the same number of refresh cycles between the
 # SKCTL=7 write and the read, from the cycle model in tools/timing.py (as the program's grp_len)
@@ -518,7 +552,8 @@ def code_report(text):
     v3 = f['version'] == 3
     if not v3 and f['version'] != (1 if f['length'] == 14 else 2):
         print(f'  unknown version {f["version"]} for a {f["length"]}-character code')
-    print(f'  program: {"v1.2 or later (version 3)" if v3 else "v1.0 to v1.1.1"}')
+    print(f'  program: ' + ('v1.2 (version 3; danger from the halving read at 221)' if v3 else
+                            'v1.0 to v1.1.1 (danger from the halving read at 219 or 221)'))
     c = f['class']
     what = CLASSES[c] if c < len(CLASSES) else f'class {c}?'
     if c in (0, 1, 6): what += f', best offset {f["signed"]:+d} clocks'
