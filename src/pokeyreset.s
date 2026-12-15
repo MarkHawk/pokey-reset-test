@@ -134,9 +134,10 @@ C_NOFIT = 6
         .byte text, 0
 .endmacro
 
-.macro PRINT row, col, text
-        SETPTR row, col
-        STR text
+.macro PRINT row, col, text        ; 6 bytes plus the text (SETPTR and STR took 12)
+        jsr print_inline
+        .word SCREEN + (row) * 40 + (col)
+        .byte text, 0
 .endmacro
 
 ; A = back: set the JMP at jl to land (back) bytes before the sled tail at el
@@ -492,12 +493,27 @@ puts:   sta sptr
 @e:     rts
 
 ; puts_inline: print the zero-terminated string that follows the JSR, return after it
-puts_inline:
+; print_inline: after the JSR, the screen address (2 bytes) and the text, 0; X preserved
+print_inline:
         pla
         sta sptr
         pla
         sta sptr + 1
         ldy #1
+        lda (sptr), y
+        sta ptr
+        iny
+        lda (sptr), y
+        sta ptr + 1
+        bne pi_text             ; always (the address is never in page 0)
+puts_inline:
+        pla
+        sta sptr
+        pla
+        sta sptr + 1
+        ldy #0
+pi_text:
+        iny
 @l:     lda (sptr), y
         beq @e
         jsr putc
