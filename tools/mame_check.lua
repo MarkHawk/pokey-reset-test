@@ -18,6 +18,13 @@
 --   PRT_HOLD  frames on the verdict screen before its snapshot (default 300)
 --   PRT_EXTRA more verdict snapshots, at these frame counts (for example "120,190")
 --   STOP_AT   deep scan trials before START in "stop" mode (default 200000)
+--   PRT_SIM   TEST ONLY (SIMULATED: not MAME's POKEY and not a chip): during the scan, every
+--             RANDOM read returns what a chip with this fixed offset would give: in the sweep
+--             rnd(clock + offset) from MAME's 17-bit poly (pokeymodel.py rnd); in the 9-bit
+--             check MAME's 9-bit poly read 114 clocks apart. For checking the program's own
+--             analysis paths (MATCH, the timing check, the 9-bit check) in MAME.
+--   PRT_SIM_SPLIT  with PRT_SIM: "A-B:s" adds s to the offset for clocks A-B (a timing error)
+--   PRT_SIM_9      with PRT_SIM: "fail" makes the 9-bit reads miss the pattern
 local out = os.getenv("PRT_OUT") or "."
 local mode = os.getenv("PRT_MODE") or "full"
 local hold_v = tonumber(os.getenv("PRT_HOLD") or "300")
@@ -27,6 +34,7 @@ for n in (os.getenv("PRT_EXTRA") or ""):gmatch("%d+") do extra[tonumber(n)] = tr
 local cpu = manager.machine.devices[":maincpu"]
 local mem = cpu.spaces["program"]
 local function rd(a) return mem:read_u8(a) end
+local sim = tonumber(os.getenv("PRT_SIM") or "")
 local function now() return manager.machine.time:as_double() end
 
 local A = {}
@@ -51,9 +59,51 @@ for tag, port in pairs(manager.machine.ioport.ports) do
   end
 end
 
+-- PRT_SIM (test only): a simulated chip's RANDOM during the scan (UISTATE 2)
+if sim then
+  local P17, P9 = {}, {}
+  local l = 0x1FFFF
+  for i = 0, 0x1FFFE do
+    local in8 = ((l >> 8) ~ (l >> 13)) & 1
+    local in0 = l & 1
+    l = l >> 1
+    l = (l & 0xFF7F) | (in8 << 7)
+    l = (in0 << 16) | l
+    P17[i] = (l >> 8) & 0xFF
+  end
+  l = 0x1FF
+  for i = 0, 510 do
+    local x = (l & 1) ~ ((l >> 5) & 1)
+    l = (l >> 1) | (x << 8)
+    P9[i] = l & 0xFF
+  end
+  local sa, sb, ss = (os.getenv("PRT_SIM_SPLIT") or ""):match("(%d+)-(%d+):(-?%d+)")
+  sa, sb, ss = tonumber(sa), tonumber(sb), tonumber(ss)
+  local fail9 = os.getenv("PRT_SIM_9") == "fail"
+  local nine_on, n9 = false, 0
+  SIM_W = mem:install_write_tap(0xD208, 0xD208, "sim_audctl", function(o, d)
+    nine_on = (d & 0x80) ~= 0; n9 = 0
+    return d
+  end)
+  SIM_R = mem:install_read_tap(0xD20A, 0xD20A, "sim_random", function(o, d)
+    if rd(UISTATE) ~= 2 then return d end
+    if nine_on then
+      n9 = n9 + 1
+      if fail9 then return (n9 * 37) & 0xFF end
+      return P9[(100 + 114 * n9) % 511]
+    end
+    local k = 20 + rd(SI)
+    local off = sim
+    if sa and k >= sa and k <= sb then off = off + ss end
+    return P17[(k + off) % 0x1FFFF]
+  end)
+end
+
 local tl = io.open(out .. "/timing.txt", "w")
 local function log(s) tl:write(string.format("%10.3f %s\n", now(), s)); tl:flush() end
-log("start, mode " .. mode .. "; keys found: " .. (keys.Start and "Start " or "") ..
+log("start, mode " .. mode .. (sim and ("; SIMULATED CHIP (test only): offset " .. sim ..
+    " split " .. (os.getenv("PRT_SIM_SPLIT") or "none") .. " 9-bit " .. (os.getenv("PRT_SIM_9") or "ok")) or "") ..
+    "; keys found: " .. (keys.Start and "Start " or "") ..
     (keys.Select and "Select " or "") .. (keys.Option and "Option " or "") ..
     (kbd and "Space " or "") .. (rst and ("reset key '" .. rst.name .. "'") or "no reset key"))
 
@@ -74,8 +124,9 @@ local function dump(name)
   f:close()
   local c = io.open(out .. "/" .. name, "w")
   local bd = rd(BESTD); if bd > 127 then bd = bd - 256 end
-  c:write(string.format("code %s\nverdict %d class %d bestd %d bestm %d varied %d danger %d pal %d xl %d wobble %d\n",
-    code_now(), rd(VERDICT), rd(CLASS), bd, rd(BESTM), rd(VARIED), rd(DANGER), rd(ISPAL), rd(ISXL), rd(WOBBLE)))
+  c:write(string.format("code %s\nverdict %d class %d bestd %d bestm %d varied %d danger %d pal %d xl %d wobble %d tcheck %d tgrp %d toff %d nine %d\n",
+    code_now(), rd(VERDICT), rd(CLASS), bd, rd(BESTM), rd(VARIED), rd(DANGER), rd(ISPAL), rd(ISXL), rd(WOBBLE),
+    rd(A.tcheck), rd(A.tgrp), rd(A.toff), rd(A.nine)))
   c:close()
   log(name .. ": code " .. code_now())
 end
