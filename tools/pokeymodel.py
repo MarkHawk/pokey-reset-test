@@ -319,6 +319,12 @@ def sweep(path, machine=()):
         m = [x.upper() for x in machine]
         f['pal'] = 1 if 'PAL' in m else 0
         f['xl'] = 0 if '800' in m or '400' in m or '400/800' in m else 1
+        f['nine'] = 2 if '9FAIL' in m else 1          # the 9-bit check is not in the sweep data
+        print('  best offset by refresh group (first-last clock: offset, matches): ' + ', '.join(
+            f'{a}-{b}: {d:+d} {mm}/{n}' for a, b, d, mm, n in group_offsets(main)))
+        tg = f'; first split at clock {groups()[f["tgrp"]][0]}' if f['tcheck'] == 2 else ''
+        print(f'  timing check: {TCHECK[f["tcheck"]]}{tg}')
+        print(f'  behaviour name: {behaviour_name(f)}')
         c = code_encode(f)
         v = verdict_of(f)
         wob = v == 2 or (v != 3 and any(cnt[k] < 64 for k in list(range(90, 101)) + list(range(215, 226))))
@@ -366,8 +372,49 @@ def atari_fields(ks, main, cnt, alt, altn):
         halves = [main[219], main[221]] + ([alt[219]] if altn[219] else []) + ([alt[221]] if altn[221] else [])
         f['danger'] = 1 if any((x & 0x0F) == 3 and (y & 1) for x in angles for y in halves) else 0
     f['crcv'] = crc16([main[k] for k in ks])
+    f['tcheck'], f['tgrp'], f['toff'] = timing_check(main, f)
     f['param'] &= 0x1FFFF
     return f
+
+# refresh groups of the sweep: runs of clocks with the same number of refresh cycles between the
+# SKCTL=7 write and the read, from the cycle model in tools/timing.py (as the program's grp_len)
+_GROUPS = None
+def groups():
+    global _GROUPS
+    if _GROUPS is None:
+        import timing
+        k, _GROUPS = 20, []
+        for _, n in timing.group_runs(timing.sweep_groups()):
+            _GROUPS.append(list(range(k, k + n))); k += n
+    return _GROUPS
+
+def _group_fits(main, clocks):
+    return {d: sum(1 for k in clocks if main[k] == rnd(k + d)) for d in range(-16, 17)}
+
+def timing_check(main, f):
+    """The program's timing check (src/pokeyreset.s, timing_check): (tcheck, first split group,
+    its best offset or None). tcheck 0: no fixed offset to check; 1 OK; 2 SPLIT."""
+    if f['class'] not in (0, 1, 2, 6): return 0, None, None
+    lo = f['param']                     # bestd, or the edge's lower offset (signed here)
+    allowed = {lo, lo + 1} if f['class'] == 2 else {lo}
+    for g, clocks in enumerate(groups()):
+        m = _group_fits(main, clocks)
+        best = -16                      # the first offset from -16 with the most matches
+        for d in range(-16, 17):
+            if m[d] > m[best]: best = d
+        am = max(m[d] for d in allowed)
+        if am == 0 or am < m[best]:     # SPLIT; the best offset only if it fits over half the group
+            return 2, g, best if m[best] > len(clocks) // 2 else None
+    return 1, None, None
+
+def group_offsets(main):
+    """Best offset (and its count) in each refresh group, for the report."""
+    out = []
+    for clocks in groups():
+        m = _group_fits(main, clocks)
+        best = max(m, key=lambda d: (m[d], -abs(d)))
+        out.append((clocks[0], clocks[-1], best, m[best], len(clocks)))
+    return out
 
 # ---------- --code: the result code on pokeyreset's verdict screen ----------
 CODE_ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'      # no 0, O, 1 or I
@@ -378,6 +425,16 @@ CODE_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1
                ('varied', 8), ('bestm', 8), ('crcv', 16)]                       # quick code, 14 characters
 CODE2_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
                 ('crcv', 16), ('complete', 1), ('trialsk', 10), ('n88', 15)]   # after a deep scan, 16
+# v1.2 (version 3 in both lengths): the sweep digest is its low 12 bits, then the timing check
+# and the 9-bit check. v1.0 to v1.1.1 wrote version 1 (14 characters) and 2 (16), as above.
+CODE3_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
+                ('varied', 8), ('bestm', 8), ('crcv12', 12), ('tcheck', 2), ('nine', 2)]
+CODE4_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
+                ('crcv12', 12), ('tcheck', 2), ('nine', 2), ('complete', 1), ('trialsk', 10), ('n88', 15)]
+TCHECK = {0: 'not possible (no fixed offset to check)', 1: 'OK (one offset fits all 19 refresh groups)',
+          2: 'SPLIT (a refresh group fits another offset: points to the program\'s timing, not the chip)',
+          3: '?'}
+NINE = {0: 'not run', 1: 'OK (00 DF EE 16 B9 seen)', 2: 'FAIL (00 DF EE 16 B9 not seen)', 3: '?'}
 DEEP_TRIALS = 1 << 20
 
 def code_check(data, nbits):
@@ -393,8 +450,8 @@ def _pack(f, fields):
     return v, n
 
 def code_encode(f):
-    """The quick code (14 characters) the verdict screen shows after the sweep."""
-    v, n = _pack(dict(f, version=1), CODE_FIELDS)
+    """The quick code (14 characters) the verdict screen shows after the sweep (v1.2, version 3)."""
+    v, n = _pack(dict(f, version=3, crcv12=f['crcv'] & 0xFFF), CODE3_FIELDS)
     v = (v << 12) | code_check(v, n)
     return ''.join(CODE_ALPHA[(v >> (5 * (13 - i))) & 31] for i in range(14))
 
@@ -403,11 +460,24 @@ def n88_field(count):
 
 def code2_encode(f, trials, n88):
     """The combined code (16 characters) after a deep scan of `trials` trials, n88 of them TEMP1=$88."""
-    g = dict(f, version=2, complete=int(trials >= DEEP_TRIALS),
+    g = dict(f, version=3, crcv12=f['crcv'] & 0xFFF, complete=int(trials >= DEEP_TRIALS),
              trialsk=1023 if trials >= DEEP_TRIALS else trials >> 10, n88=n88_field(n88))
-    v, n = _pack(g, CODE2_FIELDS)
+    v, n = _pack(g, CODE4_FIELDS)
     v = (v << 12) | code_check(v, n)
     return ''.join(CODE_ALPHA[(v >> (5 * (15 - i))) & 31] for i in range(16))
+
+def behaviour_name(f):
+    """The behaviour name the verdict screen prints (src/pokeyreset.s, put_class)."""
+    c, p = f['class'], f['param'] & 0x1FFFF
+    d = p - (1 << 17) if p & 0x10000 else p
+    def sd(x): return f'{x:+d}' if x else '0'          # as putsd prints it
+    if c == 0: return 'OFFSET 0'
+    if c == 1: return {7: 'ALTIRRA-LIKE +7', -2: 'OFFSET -2'}.get(d, f'OFFSET {sd(d)} CLOCKS')
+    if c == 2: return f'EDGE {sd(d)}/{sd(d + 1)} CLOCKS'
+    if c == 3: return 'MAME-LIKE'
+    if c == 4: return 'FREE-RUNNING, NO RESET'
+    if c == 5: return f'OTHER START STATE {p}'
+    return 'OTHER: SEE RAW DATA'
 
 def verdict_of(f):
     if f['class'] == 3: return 3
@@ -423,9 +493,11 @@ def code_decode(text):
         raise ValueError('not in the code alphabet: ' + ', '.join(f'{c} ({hint.get(c, "")})' for c in bad))
     if len(t) not in (14, 16):
         raise ValueError(f'a code has 14 characters (16 after a deep scan), this has {len(t)}')
-    fields = CODE_FIELDS if len(t) == 14 else CODE2_FIELDS
     v = 0
     for ch in t: v = (v << 5) | CODE_ALPHA.index(ch)
+    ver = v >> (5 * len(t) - 2)         # the top 2 bits: 3 is v1.2 (both lengths), 1 and 2 earlier
+    if len(t) == 14: fields = CODE3_FIELDS if ver == 3 else CODE_FIELDS
+    else: fields = CODE4_FIELDS if ver == 3 else CODE2_FIELDS
     chk, data = v & 0xFFF, v >> 12
     f, x = {'length': len(t)}, data
     for name, n in reversed(fields):
@@ -442,8 +514,10 @@ def code_decode(text):
 def code_report(text):
     f = code_decode(text)
     print(f'code {text.upper()}: check ' + ('OK' if f['ok'] else 'FAILED (a character is wrong)'))
-    want = 1 if f['length'] == 14 else 2
-    if f['version'] != want: print(f'  unknown version {f["version"]} for a {f["length"]}-character code')
+    v3 = f['version'] == 3
+    if not v3 and f['version'] != (1 if f['length'] == 14 else 2):
+        print(f'  unknown version {f["version"]} for a {f["length"]}-character code')
+    print(f'  program: {"v1.2 or later (version 3)" if v3 else "v1.0 to v1.1.1"}')
     c = f['class']
     what = CLASSES[c] if c < len(CLASSES) else f'class {c}?'
     if c in (0, 1, 6): what += f', best offset {f["signed"]:+d} clocks'
@@ -463,7 +537,14 @@ def code_report(text):
         n = f['n88_count']
         print(f'  deep scan TEMP1=$88 (score corrupting) trials: ' +
               (f'{n:,}' if f['n88_exact'] else f'{n:,} to {n + 127:,}'))
-    print(f'  machine: {"PAL" if f["pal"] else "NTSC"} {"XL/XE" if f["xl"] else "400/800"}; sweep code V-{f["crcv"]:04X}')
+    if v3:
+        print(f'  timing check: {TCHECK[f["tcheck"]]}')
+        print(f'  9-bit check: {NINE[f["nine"]]}')
+        dg = f'sweep code V-?{f["crcv12"]:03X} (low 12 bits)'
+    else:
+        dg = f'sweep code V-{f["crcv"]:04X}'
+    print(f'  behaviour name on screen: {behaviour_name(f)}')
+    print(f'  machine: {"PAL" if f["pal"] else "NTSC"} {"XL/XE" if f["xl"] else "400/800"}; {dg}')
     print(f'  verdict screen: {VERDICTS[verdict_of(f)]}')
     return f
 
