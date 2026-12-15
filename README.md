@@ -9,7 +9,7 @@ particular way. Your Atari 400, 800, XL or XE has the same chip. This program as
 the question in about 30 seconds, tells you the answer on screen, and gives you a short code to
 post. **Every result helps, "innocent" ones included.**
 
-<img src="media/title.png" width="504" alt="The title screen: THE BATTLEZONE BUG HUNT, a wireframe tank, hills and a radar">
+<img src="media/title.png" width="504" alt="MAME: the title screen, THE BATTLEZONE BUG HUNT, a wireframe tank, hills and a radar">
 
 ## How to run it
 
@@ -38,18 +38,17 @@ just says it needs 32K.
 ## What the screens mean
 
 When the scan finishes you get one of four verdicts, with a short tune. Each one says
-**PHOTOGRAPH THIS SCREEN FIRST**, so the quick result is saved before anything else happens. These pictures come from
-the MAME emulator. MAME-LIKE is a real MAME result. The other three were made with example builds
-that force the verdict (they say EXAMPLE BUILD), so the numbers on them are not real results. Every
-result screen shows the release, **V1.2**, at the bottom right. (The pictures are from v1.1.1 and
-do not show the two check lines yet.)
+**PHOTOGRAPH THIS SCREEN FIRST**, so the quick result is saved before anything else happens. These pictures are
+from v1.2 in the MAME emulator (0.285). MAME-LIKE is a real MAME result (labelled MAME). The other
+three were made with example builds that force the verdict (they say EXAMPLE BUILD), so the numbers
+on them are not real results. Every result screen shows the release, **V1.2**, at the bottom right.
 
 | | |
 |---|---|
-| <img src="media/verdict-innocent.png" width="400" alt="Example: YOUR POKEY IS INNOCENT, on green"> | **YOUR POKEY IS INNOCENT** (green). Your chip behaves the normal way, so on a Battlezone board it could not cause the bug. That is a useful result: please post it. (Example build.) |
+| <img src="media/verdict-innocent.png" width="400" alt="Example build: YOUR POKEY IS INNOCENT, on green"> | **YOUR POKEY IS INNOCENT** (green). Your chip behaves the normal way, so on a Battlezone board it could not cause the bug. That is a useful result: please post it. (Example build.) |
 | <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). On a Battlezone board this chip could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build. There is also [a short video with sound](media/match-example.mp4), recorded in MAME from the MATCH example build, which says EXAMPLE BUILD on screen.) |
 | <img src="media/verdict-rare.png" width="400" alt="Example: OTHER BEHAVIOUR, PLEASE POST IT!, on amber"> | **OTHER BEHAVIOUR. PLEASE POST IT!** (amber). Your chip does something we haven't seen yet. It doesn't match the trait, but it shows other possible POKEY behaviour. Please post it. (Example build; this one also shows the deep-scan request.) |
-| <img src="media/verdict-emulator.png" width="400" alt="MAME-LIKE BEHAVIOUR, as MAME 0.285 shows it"> | **MAME-LIKE BEHAVIOUR.** RANDOM holds its value between updates, as MAME's POKEY does. That is not proof of emulation, but a real chip is not expected to do it, and the test can't see the reset behaviour through it. Emulator authors: the code is there for you to compare. (A real result, from MAME 0.285.) |
+| <img src="media/verdict-emulator.png" width="400" alt="MAME-LIKE BEHAVIOUR, as MAME 0.285 shows it"> | **MAME-LIKE BEHAVIOUR.** RANDOM holds its value between updates, as MAME's POKEY does. That is not proof of emulation, but a real chip is not expected to do it, and the test can't see the reset behaviour through it. Emulator authors: the code is there for you to compare. (MAME: a real result, from MAME 0.285.) |
 
 **In Altirra?** v1.1 showed MATCH (behaviour ALTIRRA-LIKE +7) in Altirra 4.40, PAL XL/XE, because
 of how Altirra models POKEY after a reset. That is not hardware evidence: only real hardware counts.
@@ -81,6 +80,9 @@ Every verdict screen shows:
   another offset (+3) better than the result's own. That points to the program's timing in that
   group, not to your chip, and **the verdict still stands**. Please post it: it tells us where the
   timing model needs a look.
+  <img src="media/verdict-split.png" width="400" alt="TEST ONLY: a simulated chip in MAME showing YOUR POKEY IS INNOCENT with TIMING SPLIT 80 (+3): VERDICT STANDS">
+  *TEST ONLY: a simulated chip in MAME (offset 0, with clocks 80 to 83 moved by +3 on purpose), not
+  a real chip and not MAME's own POKEY.*
 - `TIMING SPLIT 226, NO FIT: VERDICT STANDS`. As SPLIT, but no offset from -16 to +16 fits more
   than half of that group's clocks.
 - `TIMING CHECK: NOT POSSIBLE (NO OFFSET)`. The result has no fixed offset to check (for example
@@ -123,7 +125,7 @@ gave TEMP1=$88 (the value that corrupts Battlezone's score) and the two commones
 one 16-character code that covers both scans, and it says **PHOTOGRAPH THIS SCREEN TOO**. The
 quick scan's results are kept, untouched, while the deep scan runs. SELECT then shows the raw
 data, the deep scan totals and the counts **minute by minute**, so any drift as the chip warms up
-shows. (This picture is from MAME 0.285, where the verdict is MAME-LIKE BEHAVIOUR.)
+shows. (MAME: this picture is from MAME 0.285, where the verdict is MAME-LIKE BEHAVIOUR.)
 
 **If you're willing to run the deep scan,** please run it twice: once from cold (straight after
 switching on), and once after the machine has been on for 30 minutes. A chip's timing can shift a
@@ -297,6 +299,10 @@ and `media/deep-combined.png` is from that run. On PAL (`a800xlp`, data in `docs
 MAME also shows MAME-LIKE BEHAVIOUR (10 distinct values, 207 clocks varied), and its deep scan
 counted 103 TEMP1=$88 trials in 1,048,576, from two rare triples (`FF C3 19` and `FF 83 19` at
 clock 221). That comes from MAME's held values, not from any chip.
+
+**v1.2 in MAME 0.285.** MAME-LIKE BEHAVIOUR on the NTSC and PAL 800XL and the 800 (48K), with
+9-BIT CHECK: OK; the deep scans on NTSC and PAL counted TEMP1=$88 in 0 of 1,048,576 trials. The
+screenshots in `media/` are from this run, and the full log is `docs/mame-v1.2-check.txt`.
 
 **The 9-bit check in MAME (v1.2 development).** A first version of the check read across frame
 boundaries. In MAME 0.285 it failed on the NTSC 800XL and passed on the PAL 800XL and the 800.

@@ -1,0 +1,697 @@
+# pokeyreset v1.2: MAME 0.285 regression, 15 Dec 2026
+# tools/mame_check.lua through mame.sh (nice 19), one job at a time. Times are emulated seconds.
+# Results are in MAME, not hardware. "SIMULATED" (PRT_SIM, TEST ONLY) replaces RANDOM during the scan
+# with a model of a chip: those results are not chip evidence.
+# Release build: dist/pokeyreset.atr (V1.2). ex0-ex3: example builds (FORCE=0..3), verdict mode.
+# After each verdict run: tools/pokeymodel.py --sweep on the saved sweep.txt (the code must equal the screen's;
+# example builds force the verdict fields, so only ex3 is compared). Reset runs scan more than once and
+# sweep.txt holds the last scan, so the last code is the one compared.
+
+== ex0: a800xl, example build FORCE=0, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.525 verdict 0
+    32.525 code.txt: code T222C23WF8Y6KK
+    37.532 snapshot verdict
+    38.683 snapshot raw data
+    38.850 ALL CHECKS PASSED
+-- code.txt
+code T222C23WF8Y6KK
+verdict 0 class 1 bestd 1 bestm 241 varied 0 danger 0 pal 0 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+
+== ex1: a800xl, example build FORCE=1, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.525 verdict 1
+    32.525 code.txt: code TZZZM23WF8Y88R
+    37.532 snapshot verdict
+    38.683 snapshot raw data
+    38.850 ALL CHECKS PASSED
+-- code.txt
+code TZZZM23WF8Y88R
+verdict 1 class 1 bestd -2 bestm 241 varied 0 danger 2 pal 0 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+
+== ex2: a800xl, example build FORCE=2, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.525 verdict 2
+    32.525 code.txt: code W2224GL578Y64N
+    37.532 snapshot verdict
+    38.683 snapshot raw data
+    38.850 ALL CHECKS PASSED
+-- code.txt
+code W2224GL578Y64N
+verdict 2 class 4 bestd -13 bestm 12 varied 233 danger 0 pal 0 xl 1 wobble 1 tcheck 0 tgrp 0 toff 0 nine 1
+
+== ex3: a800xl, example build FORCE=3, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.525 verdict 3
+    32.525 code.txt: code V224UD4578Y9V8
+    37.532 snapshot verdict
+    38.683 snapshot raw data
+    38.850 ALL CHECKS PASSED
+-- code.txt
+code V224UD4578Y9V8
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   ex3/sweep.txt: 241 clocks (20-260)
+     sweep codes V-6A6F N-D759 (compare with the screen)
+     steady 64, varied 177: 25 $FFx63/$00x1, 53 $FFx58/$07x6, 57 $07x63/$83x1, 59 $07x63/$FFx1, 60 $07x63/$FFx1, 61 $07x62/$FFx1+, 66 $07x63/$83x1, 71 $07x48/$1Fx16, 73 $0Fx53/$1Fx11, 74 $0Fx48/$1Fx16, 76 $0Fx50/$1Fx14, 77 $0Fx53/$1Fx11, 79 $0Fx48/$1Fx16, 81 $1Fx10/$70x1+, 82 $0Fx47/$E0x1+, 84 $1Fx54/$3Fx10, 85 $0Fx51/$1Fx13, 87 $0Fx55/$1Fx9, 88 $1Fx59/$3Fx5, 89 $0Fx58/$1Fx6
+     matches with the poly from the reset state, by offset: -6:6 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:5 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 11 distinct values in 241 clocks, 198 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -10 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +2 1/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: V224U-D4578-Y9V8 (MAME-LIKE)
+
+== mame-xl: a800xl (NTSC), MAME's POKEY, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.525 verdict 3
+    32.525 code.txt: code V224UD4578Y9V8
+    37.532 snapshot verdict
+    38.683 snapshot raw data
+    38.850 ALL CHECKS PASSED
+-- code.txt
+code V224UD4578Y9V8
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   mame-xl/sweep.txt: 241 clocks (20-260)
+     sweep codes V-6A6F N-D759 (compare with the screen)
+     steady 64, varied 177: 25 $FFx63/$00x1, 53 $FFx58/$07x6, 57 $07x63/$83x1, 59 $07x63/$FFx1, 60 $07x63/$FFx1, 61 $07x62/$FFx1+, 66 $07x63/$83x1, 71 $07x48/$1Fx16, 73 $0Fx53/$1Fx11, 74 $0Fx48/$1Fx16, 76 $0Fx50/$1Fx14, 77 $0Fx53/$1Fx11, 79 $0Fx48/$1Fx16, 81 $1Fx10/$70x1+, 82 $0Fx47/$E0x1+, 84 $1Fx54/$3Fx10, 85 $0Fx51/$1Fx13, 87 $0Fx55/$1Fx9, 88 $1Fx59/$3Fx5, 89 $0Fx58/$1Fx6
+     matches with the poly from the reset state, by offset: -6:6 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:5 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 11 distinct values in 241 clocks, 198 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -10 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +2 1/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: V224U-D4578-Y9V8 (MAME-LIKE)
+
+== mame-xlp: a800xlp (PAL), MAME's POKEY, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    20.578 snapshot title
+    22.664 scan starts
+    34.457 verdict 3
+    34.457 code.txt: code V224QEY56V88MN
+    40.474 snapshot verdict
+    41.858 snapshot raw data
+    42.058 ALL CHECKS PASSED
+-- code.txt
+code V224QEY56V88MN
+verdict 3 class 3 bestd -9 bestm 12 varied 207 danger 0 pal 1 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt PAL XL
+   mame-xlp/sweep.txt: 241 clocks (20-260)
+     sweep codes V-29B3 N-A4B6 (compare with the screen)
+     steady 34, varied 207: 53 $FFx55/$07x8+, 54 $07x63/$0Fx1, 55 $07x61/$0Fx3, 56 $07x62/$0Fx2, 57 $07x62/$0Fx2, 58 $07x61/$FFx1+, 59 $07x60/$0Fx4, 60 $07x61/$0Fx2+, 61 $07x62/$FFx1+, 62 $07x63/$0Fx1, 63 $07x63/$0Fx1, 64 $07x63/$0Fx1, 65 $07x63/$0Fx1, 66 $07x62/$0Fx2, 67 $07x63/$0Fx1, 69 $07x61/$0Fx3, 70 $07x56/$1Fx7+, 71 $07x55/$1Fx9, 72 $0Fx53/$1Fx11, 73 $0Fx53/$1Fx11
+     matches with the poly from the reset state, by offset: -6:6 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:4 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 10 distinct values in 241 clocks, 200 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -9 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +0 0/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for PAL XL/XE: V224Q-EY56V-88MN (MAME-LIKE)
+
+== mame-800: a800 -ramsize 48K, MAME's POKEY, verdict
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+    19.125 snapshot title
+    21.678 scan starts
+    31.541 verdict 3
+    31.541 code.txt: code V224JDA54HJ6AW
+    36.547 snapshot verdict
+    37.699 snapshot raw data
+    37.865 ALL CHECKS PASSED
+-- code.txt
+code V224JDA54HJ6AW
+verdict 3 class 3 bestd -9 bestm 12 varied 180 danger 0 pal 0 xl 0 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC 400/800
+   mame-800/sweep.txt: 241 clocks (20-260)
+     sweep codes V-44F8 N-8003 (compare with the screen)
+     steady 61, varied 180: 46 $FFx63/$C0x1, 51 $FFx63/$00x1, 53 $FFx52/$07x12, 55 $07x63/$83x1, 59 $07x63/$FFx1, 60 $07x63/$FFx1, 61 $07x63/$FFx1, 63 $07x63/$83x1, 71 $07x51/$1Fx13, 72 $0Fx61/$1Fx3, 73 $0Fx54/$1Fx10, 74 $0Fx54/$1Fx10, 76 $0Fx48/$1Fx16, 77 $0Fx54/$1Fx10, 79 $0Fx48/$1Fx16, 80 $1Fx61/$3Fx3, 81 $0Fx61/$1Fx3, 82 $0Fx48/$1Fx16, 84 $1Fx53/$3Fx11, 85 $0Fx49/$1Fx15
+     matches with the poly from the reset state, by offset: -6:6 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:4 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 10 distinct values in 241 clocks, 198 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -9 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +0 0/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC 400/800: V224J-DA54H-J6AW (MAME-LIKE)
+
+== sim0: a800xl, SIMULATED chip (TEST ONLY) offset 0, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 0 split none 9-bit ok; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.575 verdict 0
+    32.575 code.txt: code S222423WFBJN53
+    37.582 snapshot verdict
+    38.733 snapshot raw data
+    38.900 ALL CHECKS PASSED
+-- code.txt
+code S222423WFBJN53
+verdict 0 class 0 bestd 0 bestm 241 varied 0 danger 0 pal 0 xl 1 wobble 0 tcheck 1 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   sim0/sweep.txt: 241 clocks (20-260)
+     sweep codes V-CA98 N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:3 -5:4 -4:1 -3:2 -2:3 -1:6 +0:241 +1:5 +2:2 +3:1 +4:0 +5:4 +6:3
+     behaviour: (b) exact: offset 0; 241 of 241 clocks match
+     Battlezone reads from the sweep: 42 $FF, 96 $EC, 219 $A3, 221 $E8; TEMP1 (INTCT bit 6 set, halving read at 221) $DE  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +0 60/60, 80-83: +0 4/4, 84-87: +0 4/4, 88-91: +0 4/4, 92-95: +0 4/4, 96-99: +0 4/4, 100-103: +0 4/4, 104-107: +0 4/4, 108-111: +0 4/4, 112-193: +0 82/82, 194-197: +0 4/4, 198-201: +0 4/4, 202-205: +0 4/4, 206-209: +0 4/4, 210-213: +0 4/4, 214-217: +0 4/4, 218-221: +0 4/4, 222-225: +0 4/4, 226-260: +0 35/35
+     timing check: OK (one offset fits all 19 refresh groups)
+     behaviour name: OFFSET 0
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: S2224-23WFB-JN53 (INNOCENT)
+
+== sim7: a800xl, SIMULATED +7, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 7 split none 9-bit ok; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.575 verdict 1
+    32.575 code.txt: code T223V23WAXNN3L
+    37.582 snapshot verdict
+    38.733 snapshot raw data
+    38.900 ALL CHECKS PASSED
+-- code.txt
+code T223V23WAXNN3L
+verdict 1 class 1 bestd 7 bestm 241 varied 0 danger 2 pal 0 xl 1 wobble 0 tcheck 1 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   sim7/sweep.txt: 241 clocks (20-260)
+     sweep codes V-11DA N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:0 -5:8 -4:6 -3:7 -2:0 -1:1 +0:3 +1:3 +2:4 +3:0 +4:1 +5:2 +6:5
+     behaviour: (b) fixed offset +7 clocks; 241 of 241 clocks match
+     Battlezone reads from the sweep: 42 $F9, 96 $63, 219 $1F, 221 $C7; TEMP1 (INTCT bit 6 set, halving read at 221) $88  << DANGEROUS ($88)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +7 60/60, 80-83: +7 4/4, 84-87: +7 4/4, 88-91: +7 4/4, 92-95: +7 4/4, 96-99: +7 4/4, 100-103: +7 4/4, 104-107: +7 4/4, 108-111: +7 4/4, 112-193: +7 82/82, 194-197: +7 4/4, 198-201: +7 4/4, 202-205: +7 4/4, 206-209: +7 4/4, 210-213: +7 4/4, 214-217: +7 4/4, 218-221: +7 4/4, 222-225: +7 4/4, 226-260: +7 35/35
+     timing check: OK (one offset fits all 19 refresh groups)
+     behaviour name: ALTIRRA-LIKE +7
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: T223V-23WAX-NN3L (MATCH)
+
+== sim7pal: a800xlp, SIMULATED +7, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 7 split none 9-bit ok; keys found: Start Select Option Space no reset key
+    20.578 snapshot title
+    22.664 scan starts
+    34.577 verdict 1
+    34.577 code.txt: code T223Z23WAXNQVL
+    40.594 snapshot verdict
+    41.978 snapshot raw data
+    42.179 ALL CHECKS PASSED
+-- code.txt
+code T223Z23WAXNQVL
+verdict 1 class 1 bestd 7 bestm 241 varied 0 danger 2 pal 1 xl 1 wobble 0 tcheck 1 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt PAL XL
+   sim7pal/sweep.txt: 241 clocks (20-260)
+     sweep codes V-11DA N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:0 -5:8 -4:6 -3:7 -2:0 -1:1 +0:3 +1:3 +2:4 +3:0 +4:1 +5:2 +6:5
+     behaviour: (b) fixed offset +7 clocks; 241 of 241 clocks match
+     Battlezone reads from the sweep: 42 $F9, 96 $63, 219 $1F, 221 $C7; TEMP1 (INTCT bit 6 set, halving read at 221) $88  << DANGEROUS ($88)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +7 60/60, 80-83: +7 4/4, 84-87: +7 4/4, 88-91: +7 4/4, 92-95: +7 4/4, 96-99: +7 4/4, 100-103: +7 4/4, 104-107: +7 4/4, 108-111: +7 4/4, 112-193: +7 82/82, 194-197: +7 4/4, 198-201: +7 4/4, 202-205: +7 4/4, 206-209: +7 4/4, 210-213: +7 4/4, 214-217: +7 4/4, 218-221: +7 4/4, 222-225: +7 4/4, 226-260: +7 35/35
+     timing check: OK (one offset fits all 19 refresh groups)
+     behaviour name: ALTIRRA-LIKE +7
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for PAL XL/XE: T223Z-23WAX-NQVL (MATCH)
+
+== simm2: a800xl, SIMULATED -2, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset -2 split none 9-bit ok; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.575 verdict 1
+    32.575 code.txt: code TZZZM23WBP2PUE
+    37.582 snapshot verdict
+    38.733 snapshot raw data
+    38.900 ALL CHECKS PASSED
+-- code.txt
+code TZZZM23WBP2PUE
+verdict 1 class 1 bestd -2 bestm 241 varied 0 danger 2 pal 0 xl 1 wobble 0 tcheck 1 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   simm2/sweep.txt: 241 clocks (20-260)
+     sweep codes V-1350 N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:1 -5:3 -4:5 -3:8 -2:241 -1:7 +0:3 +1:1 +2:0 +3:4 +4:3 +5:3 +6:1
+     behaviour: (b) fixed offset -2 clocks; 241 of 241 clocks match
+     Battlezone reads from the sweep: 42 $FF, 96 $B3, 219 $8F, 221 $A3; TEMP1 (INTCT bit 6 set, halving read at 221) $88  << DANGEROUS ($88)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: -2 60/60, 80-83: -2 4/4, 84-87: -2 4/4, 88-91: -2 4/4, 92-95: -2 4/4, 96-99: -2 4/4, 100-103: -2 4/4, 104-107: -2 4/4, 108-111: -2 4/4, 112-193: -2 82/82, 194-197: -2 4/4, 198-201: -2 4/4, 202-205: -2 4/4, 206-209: -2 4/4, 210-213: -2 4/4, 214-217: -2 4/4, 218-221: -2 4/4, 222-225: -2 4/4, 226-260: -2 35/35
+     timing check: OK (one offset fits all 19 refresh groups)
+     behaviour name: OFFSET -2
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: TZZZM-23WBP-2PUE (MATCH)
+
+== sim0-800: a800 -ramsize 48K, SIMULATED 0, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 0 split none 9-bit ok; keys found: Start Select Option Space no reset key
+    19.125 snapshot title
+    21.678 scan starts
+    31.674 verdict 0
+    31.674 code.txt: code S222223WFBJPG3
+    36.681 snapshot verdict
+    37.832 snapshot raw data
+    37.999 ALL CHECKS PASSED
+-- code.txt
+code S222223WFBJPG3
+verdict 0 class 0 bestd 0 bestm 241 varied 0 danger 0 pal 0 xl 0 wobble 0 tcheck 1 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC 400/800
+   sim0-800/sweep.txt: 241 clocks (20-260)
+     sweep codes V-CA98 N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:3 -5:4 -4:1 -3:2 -2:3 -1:6 +0:241 +1:5 +2:2 +3:1 +4:0 +5:4 +6:3
+     behaviour: (b) exact: offset 0; 241 of 241 clocks match
+     Battlezone reads from the sweep: 42 $FF, 96 $EC, 219 $A3, 221 $E8; TEMP1 (INTCT bit 6 set, halving read at 221) $DE  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +0 60/60, 80-83: +0 4/4, 84-87: +0 4/4, 88-91: +0 4/4, 92-95: +0 4/4, 96-99: +0 4/4, 100-103: +0 4/4, 104-107: +0 4/4, 108-111: +0 4/4, 112-193: +0 82/82, 194-197: +0 4/4, 198-201: +0 4/4, 202-205: +0 4/4, 206-209: +0 4/4, 210-213: +0 4/4, 214-217: +0 4/4, 218-221: +0 4/4, 222-225: +0 4/4, 226-260: +0 35/35
+     timing check: OK (one offset fits all 19 refresh groups)
+     behaviour name: OFFSET 0
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC 400/800: S2222-23WFB-JPG3 (INNOCENT)
+
+== split80: a800xl, SIMULATED 0 with clocks 80-83 at +3, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 0 split 80-83:3 9-bit ok; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.575 verdict 0
+    32.575 code.txt: code S222423VC3H7N5
+    37.582 snapshot verdict
+    38.733 snapshot raw data
+    38.900 ALL CHECKS PASSED
+-- code.txt
+code S222423VC3H7N5
+verdict 0 class 0 bestd 0 bestm 237 varied 0 danger 0 pal 0 xl 1 wobble 0 tcheck 2 tgrp 1 toff 3 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   split80/sweep.txt: 241 clocks (20-260)
+     sweep codes V-3417 N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:3 -5:4 -4:1 -3:2 -2:3 -1:6 +0:237 +1:5 +2:2 +3:5 +4:0 +5:4 +6:3
+     behaviour: (b) exact: offset 0; 237 of 241 clocks match
+     Battlezone reads from the sweep: 42 $FF, 96 $EC, 219 $A3, 221 $E8; TEMP1 (INTCT bit 6 set, halving read at 221) $DE  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +0 60/60, 80-83: +3 4/4, 84-87: +0 4/4, 88-91: +0 4/4, 92-95: +0 4/4, 96-99: +0 4/4, 100-103: +0 4/4, 104-107: +0 4/4, 108-111: +0 4/4, 112-193: +0 82/82, 194-197: +0 4/4, 198-201: +0 4/4, 202-205: +0 4/4, 206-209: +0 4/4, 210-213: +0 4/4, 214-217: +0 4/4, 218-221: +0 4/4, 222-225: +0 4/4, 226-260: +0 35/35
+     timing check: SPLIT (a refresh group fits another offset: points to the program's timing, not the chip; the verdict stands); first split at clock 80, best offset +3
+     behaviour name: OFFSET 0
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: S2224-23VC3-H7N5 (INNOCENT)
+
+== nofit: a800xl, SIMULATED 0 with clocks 226-260 at +40, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 0 split 226-260:40 9-bit ok; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    40.919 verdict 2
+    40.919 code.txt: code Y222423MQ5T9FY
+    45.926 snapshot verdict
+    47.077 snapshot raw data
+    47.244 ALL CHECKS PASSED
+-- code.txt
+code Y222423MQ5T9FY
+verdict 2 class 6 bestd 0 bestm 206 varied 0 danger 0 pal 0 xl 1 wobble 1 tcheck 2 tgrp 18 toff 128 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   nofit/sweep.txt: 241 clocks (20-260)
+     sweep codes V-BC3C N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:3 -5:3 -4:1 -3:3 -2:3 -1:6 +0:206 +1:5 +2:2 +3:2 +4:3 +5:3 +6:4
+     behaviour: no fit: best offset +0 matches 206 of 241; best start state 206
+     Battlezone reads from the sweep: 42 $FF, 96 $EC, 219 $A3, 221 $E8; TEMP1 (INTCT bit 6 set, halving read at 221) $DE  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +0 60/60, 80-83: +0 4/4, 84-87: +0 4/4, 88-91: +0 4/4, 92-95: +0 4/4, 96-99: +0 4/4, 100-103: +0 4/4, 104-107: +0 4/4, 108-111: +0 4/4, 112-193: +0 82/82, 194-197: +0 4/4, 198-201: +0 4/4, 202-205: +0 4/4, 206-209: +0 4/4, 210-213: +0 4/4, 214-217: +0 4/4, 218-221: +0 4/4, 222-225: +0 4/4, 226-260: +9 4/35
+     timing check: SPLIT (a refresh group fits another offset: points to the program's timing, not the chip; the verdict stands); first split at clock 226, no fit
+     behaviour name: OTHER: SEE RAW DATA
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): yes
+     result code for NTSC XL/XE: Y2224-23MQ5-T9FY (OTHER BEHAVIOUR)
+
+== split20: a800xl, SIMULATED 1 with clocks 20-79 at 0, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 1 split 20-79:-1 9-bit ok; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    40.919 verdict 2
+    40.919 code.txt: code Y222C23G7DH7CF
+    45.926 snapshot verdict
+    47.077 snapshot raw data
+    47.244 ALL CHECKS PASSED
+-- code.txt
+code Y222C23G7DH7CF
+verdict 2 class 6 bestd 1 bestm 184 varied 0 danger 0 pal 0 xl 1 wobble 1 tcheck 2 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   split20/sweep.txt: 241 clocks (20-260)
+     sweep codes V-AAB7 N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:1 -5:3 -4:5 -3:1 -2:3 -1:5 +0:62 +1:184 +2:3 +3:1 +4:1 +5:0 +6:4
+     behaviour: no fit: best offset +1 matches 184 of 241; best start state 62
+     Battlezone reads from the sweep: 42 $FF, 96 $F6, 219 $D1, 221 $F4; TEMP1 (INTCT bit 6 set, halving read at 221) $16  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +0 60/60, 80-83: +1 4/4, 84-87: +1 4/4, 88-91: +1 4/4, 92-95: +1 4/4, 96-99: +1 4/4, 100-103: +1 4/4, 104-107: +1 4/4, 108-111: +1 4/4, 112-193: +1 82/82, 194-197: +1 4/4, 198-201: +1 4/4, 202-205: +1 4/4, 206-209: +1 4/4, 210-213: +1 4/4, 214-217: +1 4/4, 218-221: +1 4/4, 222-225: +1 4/4, 226-260: +1 35/35
+     timing check: SPLIT (a refresh group fits another offset: points to the program's timing, not the chip; the verdict stands); first split at clock 20, best offset +0
+     behaviour name: OTHER: SEE RAW DATA
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): yes
+     result code for NTSC XL/XE: Y222C-23G7D-H7CF (OTHER BEHAVIOUR)
+
+== notseen9: a800xl, SIMULATED 0 with PRT_SIM_9=fail, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 0 split none 9-bit fail; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.759 verdict 0
+    32.759 code.txt: code S222423WFBJUBF
+    37.765 snapshot verdict
+    38.917 snapshot raw data
+    39.084 ALL CHECKS PASSED
+-- code.txt
+code S222423WFBJUBF
+verdict 0 class 0 bestd 0 bestm 241 varied 0 danger 0 pal 0 xl 1 wobble 0 tcheck 1 tgrp 0 toff 0 nine 2
+-- pokeymodel.py --sweep sweep.txt NTSC XL 9NOTSEEN
+   notseen9/sweep.txt: 241 clocks (20-260)
+     sweep codes V-CA98 N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:3 -5:4 -4:1 -3:2 -2:3 -1:6 +0:241 +1:5 +2:2 +3:1 +4:0 +5:4 +6:3
+     behaviour: (b) exact: offset 0; 241 of 241 clocks match
+     Battlezone reads from the sweep: 42 $FF, 96 $EC, 219 $A3, 221 $E8; TEMP1 (INTCT bit 6 set, halving read at 221) $DE  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +0 60/60, 80-83: +0 4/4, 84-87: +0 4/4, 88-91: +0 4/4, 92-95: +0 4/4, 96-99: +0 4/4, 100-103: +0 4/4, 104-107: +0 4/4, 108-111: +0 4/4, 112-193: +0 82/82, 194-197: +0 4/4, 198-201: +0 4/4, 202-205: +0 4/4, 206-209: +0 4/4, 210-213: +0 4/4, 214-217: +0 4/4, 218-221: +0 4/4, 222-225: +0 4/4, 226-260: +0 35/35
+     timing check: OK (one offset fits all 19 refresh groups)
+     behaviour name: OFFSET 0
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: S2224-23WFB-JUBF (INNOCENT)
+
+== notseen9-xlp: a800xlp, SIMULATED 0 with PRT_SIM_9=fail, verdict
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 0 split none 9-bit fail; keys found: Start Select Option Space no reset key
+    20.578 snapshot title
+    22.664 scan starts
+    34.738 verdict 0
+    34.738 code.txt: code S222823WFBJSMF
+    40.755 snapshot verdict
+    42.138 snapshot raw data
+    42.339 ALL CHECKS PASSED
+-- code.txt
+code S222823WFBJSMF
+verdict 0 class 0 bestd 0 bestm 241 varied 0 danger 0 pal 1 xl 1 wobble 0 tcheck 1 tgrp 0 toff 0 nine 2
+-- pokeymodel.py --sweep sweep.txt PAL XL 9NOTSEEN
+   notseen9-xlp/sweep.txt: 241 clocks (20-260)
+     sweep codes V-CA98 N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:3 -5:4 -4:1 -3:2 -2:3 -1:6 +0:241 +1:5 +2:2 +3:1 +4:0 +5:4 +6:3
+     behaviour: (b) exact: offset 0; 241 of 241 clocks match
+     Battlezone reads from the sweep: 42 $FF, 96 $EC, 219 $A3, 221 $E8; TEMP1 (INTCT bit 6 set, halving read at 221) $DE  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +0 60/60, 80-83: +0 4/4, 84-87: +0 4/4, 88-91: +0 4/4, 92-95: +0 4/4, 96-99: +0 4/4, 100-103: +0 4/4, 104-107: +0 4/4, 108-111: +0 4/4, 112-193: +0 82/82, 194-197: +0 4/4, 198-201: +0 4/4, 202-205: +0 4/4, 206-209: +0 4/4, 210-213: +0 4/4, 214-217: +0 4/4, 218-221: +0 4/4, 222-225: +0 4/4, 226-260: +0 35/35
+     timing check: OK (one offset fits all 19 refresh groups)
+     behaviour name: OFFSET 0
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for PAL XL/XE: S2228-23WFB-JSMF (INNOCENT)
+
+== sim7-221: a800xl, SIMULATED +7 with clock 221 alone shifted by -3 (221 reads $3E, even; 219 still $1F, odd), verdict: the danger-rule case
+     0.000 start, mode verdict; SIMULATED CHIP (test only): offset 7 split 221-221:-3 9-bit ok; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.575 verdict 0
+    32.575 code.txt: code T223U23W488NRU
+    37.582 snapshot verdict
+    38.733 snapshot raw data
+    38.900 ALL CHECKS PASSED
+-- code.txt
+code T223U23W488NRU
+verdict 0 class 1 bestd 7 bestm 240 varied 0 danger 0 pal 0 xl 1 wobble 0 tcheck 1 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   sim7-221/sweep.txt: 241 clocks (20-260)
+     sweep codes V-9463 N-C689 (compare with the screen)
+     steady 241, varied 0
+     matches with the poly from the reset state, by offset: -6:0 -5:8 -4:6 -3:7 -2:0 -1:1 +0:3 +1:3 +2:4 +3:0 +4:2 +5:2 +6:5
+     behaviour: (b) fixed offset +7 clocks; 240 of 241 clocks match
+     Battlezone reads from the sweep: 42 $F9, 96 $63, 219 $1F, 221 $3E; TEMP1 (INTCT bit 6 set, halving read at 221) $10  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +7 60/60, 80-83: +7 4/4, 84-87: +7 4/4, 88-91: +7 4/4, 92-95: +7 4/4, 96-99: +7 4/4, 100-103: +7 4/4, 104-107: +7 4/4, 108-111: +7 4/4, 112-193: +7 82/82, 194-197: +7 4/4, 198-201: +7 4/4, 202-205: +7 4/4, 206-209: +7 4/4, 210-213: +7 4/4, 214-217: +7 4/4, 218-221: +7 3/4, 222-225: +7 4/4, 226-260: +7 35/35
+     timing check: OK (one offset fits all 19 refresh groups)
+     behaviour name: ALTIRRA-LIKE +7
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: T223U-23W48-8NRU (INNOCENT)
+
+== full-xl: a800xl (NTSC), full (deep scan)
+     0.000 start, mode full; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    23.597 pressed Start during the scan, at sweep clock 47
+    24.932 pressed Select during the scan, at sweep clock 84
+    26.267 pressed Option during the scan, at sweep clock 119
+    27.602 pressed Space during the scan, at sweep clock 152
+    28.937 pressed Start during the scan, at sweep clock 185
+    32.525 PASS keys during the scan changed nothing: all 241 clocks swept, 9.9 s
+    32.542 verdict 3
+    32.542 code.txt: code V224UD4578Y9V8
+    37.548 snapshot verdict
+    38.700 snapshot raw data
+    39.351 deep scan
+    89.549 pressed Select during the deep scan at 64877 trials
+    93.220 pressed Option during the deep scan
+    96.891 PASS SELECT and OPTION during the deep scan: still scanning
+   856.369 combined screen
+   856.369 PASS deep scan complete: 1,048,576 trials
+   856.369 PASS sweep data identical before and after the deep scan (1229 bytes)
+   856.369 combined code V224UCFWHZW222MM
+   856.369 snapshot combined screen
+   857.521 snapshot raw data after the deep scan
+   858.672 snapshot deep scan totals
+   859.824 snapshot minute by minute
+   860.975 PASS SELECT: back to the combined screen
+   860.992 ALL CHECKS PASSED
+-- code.txt
+code V224UD4578Y9V8
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- code2.txt
+code V224UCFWHZW222MM
+-- pokeymodel.py --sweep sweep.txt NTSC XL full-xl/bz.txt
+   full-xl/sweep.txt: 241 clocks (20-260)
+     sweep codes V-6A6F N-D759 (compare with the screen)
+     steady 64, varied 177: 25 $FFx63/$00x1, 53 $FFx58/$07x6, 57 $07x63/$83x1, 59 $07x63/$FFx1, 60 $07x63/$FFx1, 61 $07x62/$FFx1+, 66 $07x63/$83x1, 71 $07x48/$1Fx16, 73 $0Fx53/$1Fx11, 74 $0Fx48/$1Fx16, 76 $0Fx50/$1Fx14, 77 $0Fx53/$1Fx11, 79 $0Fx48/$1Fx16, 81 $1Fx10/$70x1+, 82 $0Fx47/$E0x1+, 84 $1Fx54/$3Fx10, 85 $0Fx51/$1Fx13, 87 $0Fx55/$1Fx9, 88 $1Fx59/$3Fx5, 89 $0Fx58/$1Fx6
+     matches with the poly from the reset state, by offset: -6:6 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:5 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 11 distinct values in 241 clocks, 198 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -10 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +2 1/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: V224U-D4578-Y9V8 (MAME-LIKE)
+     deep scan full-xl/bz.txt: 1,048,576 trials, 16 triples kept; TEMP1=$88 (221 trials only) 0; at 219 as well, as v1.1.1 counted: 0
+     combined code: V224-UCFW-HZW2-22MM
+-- bz.txt (kept triples: R1 R2 R3 halving clock count)
+trials 1048576 complete 1
+FF 1F 86 219 460725
+FF 3F 0C 221 460705
+FF 3F 0C 219 61947
+FF 7F 19 221 61947
+FF 3F 86 219 621
+FF 7F 0C 221 586
+F8 1F 86 219 34
+E0 3F 0C 221 29
+E0 1F 86 219 25
+03 3F 0C 221 23
+F8 3F 0C 221 21
+0F 3F 0C 221 21
+FF 07 86 219 18
+FF E0 86 219 11
+FF 87 0C 221 9
+FF 3F 25 219 1
+
+== full-xlp: a800xlp (PAL), full (deep scan)
+     0.000 start, mode full; keys found: Start Select Option Space no reset key
+    20.578 snapshot title
+    22.664 scan starts
+    23.867 pressed Start during the scan, at sweep clock 47
+    25.472 pressed Select during the scan, at sweep clock 84
+    27.076 pressed Option during the scan, at sweep clock 119
+    28.681 pressed Space during the scan, at sweep clock 153
+    30.285 pressed Start during the scan, at sweep clock 186
+    34.457 PASS keys during the scan changed nothing: all 241 clocks swept, 11.8 s
+    34.477 verdict 3
+    34.477 code.txt: code V224QEY56V88MN
+    40.494 snapshot verdict
+    41.878 snapshot raw data
+    42.660 deep scan
+   102.990 pressed Select during the deep scan at 64951 trials
+   107.402 pressed Option during the deep scan
+   111.814 PASS SELECT and OPTION during the deep scan: still scanning
+  1023.317 combined screen
+  1023.317 PASS deep scan complete: 1,048,576 trials
+  1023.317 PASS sweep data identical before and after the deep scan (1229 bytes)
+  1023.317 combined code V224QBQEHZW224YM
+  1023.317 snapshot combined screen
+  1024.701 snapshot raw data after the deep scan
+  1026.085 snapshot deep scan totals
+  1027.469 snapshot minute by minute
+  1028.853 PASS SELECT: back to the combined screen
+  1028.873 ALL CHECKS PASSED
+-- code.txt
+code V224QEY56V88MN
+verdict 3 class 3 bestd -9 bestm 12 varied 207 danger 0 pal 1 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- code2.txt
+code V224QBQEHZW224YM
+-- pokeymodel.py --sweep sweep.txt PAL XL full-xlp/bz.txt
+   full-xlp/sweep.txt: 241 clocks (20-260)
+     sweep codes V-29B3 N-A4B6 (compare with the screen)
+     steady 34, varied 207: 53 $FFx55/$07x8+, 54 $07x63/$0Fx1, 55 $07x61/$0Fx3, 56 $07x62/$0Fx2, 57 $07x62/$0Fx2, 58 $07x61/$FFx1+, 59 $07x60/$0Fx4, 60 $07x61/$0Fx2+, 61 $07x62/$FFx1+, 62 $07x63/$0Fx1, 63 $07x63/$0Fx1, 64 $07x63/$0Fx1, 65 $07x63/$0Fx1, 66 $07x62/$0Fx2, 67 $07x63/$0Fx1, 69 $07x61/$0Fx3, 70 $07x56/$1Fx7+, 71 $07x55/$1Fx9, 72 $0Fx53/$1Fx11, 73 $0Fx53/$1Fx11
+     matches with the poly from the reset state, by offset: -6:6 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:4 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 10 distinct values in 241 clocks, 200 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -9 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +0 0/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for PAL XL/XE: V224Q-EY56V-88MN (MAME-LIKE)
+     deep scan full-xlp/bz.txt: 1,048,576 trials, 16 triples kept; TEMP1=$88 (221 trials only) 0; at 219 as well, as v1.1.1 counted: 0
+     combined code: V224-QBQE-HZW2-24YM
+-- bz.txt (kept triples: R1 R2 R3 halving clock count)
+trials 1048576 complete 1
+FF 1F 86 219 431215
+FF 3F 0C 221 429038
+FF 7F 19 221 81442
+FF 3F 0C 219 79232
+FF 3F 19 221 13164
+FF 1F 0C 219 13132
+FF 1F 5A 219 63
+FF 9F 0C 219 62
+FF 1F 19 219 58
+FF E1 0C 219 54
+FF 3F 32 221 50
+FF 3F B4 221 49
+C0 7F 19 221 29
+3F 7F 19 221 15
+FF 1F 68 219 7
+FF 87 0C 219 5
+
+== stop-xl: a800xl, stop (START at 200,000 trials)
+     0.000 start, mode stop; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.525 verdict 3
+    32.525 code.txt: code V224UD4578Y9V8
+    37.532 snapshot verdict
+    38.032 deep scan
+   192.464 pressed START at 200015 trials
+   199.640 PASS START stopped the deep scan early: 200016 trials, marked incomplete
+   199.640 combined code V224UCFWASE225GW
+   199.640 snapshot combined screen, incomplete
+   201.426 snapshot deep scan totals, incomplete
+   201.443 ALL CHECKS PASSED
+-- code.txt
+code V224UD4578Y9V8
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- code2.txt
+code V224UCFWASE225GW
+trials 200016
+-- pokeymodel.py --sweep sweep.txt NTSC XL stop-xl/bz.txt
+   stop-xl/sweep.txt: 241 clocks (20-260)
+     sweep codes V-6A6F N-D759 (compare with the screen)
+     steady 64, varied 177: 25 $FFx63/$00x1, 53 $FFx58/$07x6, 57 $07x63/$83x1, 59 $07x63/$FFx1, 60 $07x63/$FFx1, 61 $07x62/$FFx1+, 66 $07x63/$83x1, 71 $07x48/$1Fx16, 73 $0Fx53/$1Fx11, 74 $0Fx48/$1Fx16, 76 $0Fx50/$1Fx14, 77 $0Fx53/$1Fx11, 79 $0Fx48/$1Fx16, 81 $1Fx10/$70x1+, 82 $0Fx47/$E0x1+, 84 $1Fx54/$3Fx10, 85 $0Fx51/$1Fx13, 87 $0Fx55/$1Fx9, 88 $1Fx59/$3Fx5, 89 $0Fx58/$1Fx6
+     matches with the poly from the reset state, by offset: -6:6 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:5 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 11 distinct values in 241 clocks, 198 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -10 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +2 1/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: V224U-D4578-Y9V8 (MAME-LIKE)
+     deep scan stop-xl/bz.txt: 200,016 trials, 16 triples kept; TEMP1=$88 (221 trials only) 0; at 219 as well, as v1.1.1 counted: 0
+     combined code: V224-UCFW-ASE2-25GW
+-- bz.txt (kept triples: R1 R2 R3 halving clock count)
+trials 200016 complete 0
+FF 3F 0C 221 87465
+FF 1F 86 219 87437
+FF 3F 0C 219 12269
+FF 7F 19 221 12231
+FF 7F 0C 221 113
+FF 3F 86 219 106
+1F 1F 86 219 7
+FF F8 0C 221 4
+FF 0F 0C 221 4
+FF 87 0C 221 3
+FF 1C 86 219 3
+FF 7F 86 219 3
+FF E0 86 219 2
+FF E0 0C 221 2
+FC 1F 86 219 2
+FF 9F 19 221 1
+
+== reset-xl: a800xl, reset
+     0.000 start, mode reset; keys found: Start Select Option Space no reset key
+    20.042 snapshot title
+    22.596 scan starts
+    32.525 verdict 3
+    32.525 code.txt: code V224UD4578Y9V8
+    37.532 snapshot verdict
+    37.548 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    37.548 RESET on the verdict screen
+    37.832 PASS RESET on the verdict screen: back to the title
+    39.501 snapshot title after RESET
+    39.518 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    39.518 RESET on the title
+    39.801 PASS RESET on the title: back to the title
+    48.179 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    48.179 RESET during the scan
+    48.462 PASS RESET during the scan: back to the title
+    65.568 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    65.568 RESET on the raw data page
+    65.851 PASS RESET on the raw data page: back to the title
+    86.929 RESET as the key does it: 6502 reset vector, PC=$C2AA
+    86.929 RESET during the deep scan
+    87.212 PASS RESET during the deep scan: back to the title
+   103.767 PASS after the last RESET: the scan ran again to a fresh verdict screen
+   103.767 code-after-reset.txt: code V224LD456V89FH
+   103.767 snapshot verdict after RESET
+   103.784 ALL CHECKS PASSED
+-- code.txt
+code V224UD4578Y9V8
+verdict 3 class 3 bestd -13 bestm 12 varied 177 danger 0 pal 0 xl 1 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC XL
+   reset-xl/sweep.txt: 241 clocks (20-260)
+     sweep codes V-29B3 N-635C (compare with the screen)
+     steady 64, varied 177: 41 $FFx63/$80x1, 51 $FFx63/$F0x1, 53 $FFx48/$07x16, 59 $07x63/$FFx1, 60 $07x63/$FFx1, 61 $07x63/$FFx1, 70 $07x62/$83x1+, 71 $07x53/$1Fx11, 72 $0Fx54/$1Fx10, 74 $0Fx48/$1Fx16, 75 $0Fx51/$1Fx13, 77 $0Fx50/$1Fx14, 78 $0Fx63/$1Fx1, 79 $0Fx53/$1Fx11, 80 $1Fx53/$3Fx11, 82 $0Fx48/$1Fx16, 83 $0Fx55/$1Fx9, 85 $0Fx48/$1Fx16, 86 $0Fx63/$1Fx1, 87 $0Fx60/$1Fx4
+     matches with the poly from the reset state, by offset: -6:6 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:4 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 10 distinct values in 241 clocks, 200 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -9 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +0 0/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC XL/XE: V224L-D456V-89FH (MAME-LIKE)
+
+== reset-800: a800 -ramsize 48K, reset
+     0.000 start, mode reset; keys found: Start Select Option Space no reset key
+    19.125 snapshot title
+    21.678 scan starts
+    31.541 verdict 3
+    31.541 code.txt: code V224JDA54HJ6AW
+    36.547 snapshot verdict
+    36.564 RESET as the key does it: OS warm start, PC=$E474
+    36.564 RESET on the verdict screen
+    36.731 PASS RESET on the verdict screen: back to the title
+    38.399 snapshot title after RESET
+    38.416 RESET as the key does it: OS warm start, PC=$E474
+    38.416 RESET on the title
+    38.583 PASS RESET on the title: back to the title
+    46.960 RESET as the key does it: OS warm start, PC=$E474
+    46.960 RESET during the scan
+    47.127 PASS RESET during the scan: back to the title
+    64.199 RESET as the key does it: OS warm start, PC=$E474
+    64.199 RESET on the raw data page
+    64.366 PASS RESET on the raw data page: back to the title
+    85.443 RESET as the key does it: OS warm start, PC=$E474
+    85.443 RESET during the deep scan
+    85.610 PASS RESET during the deep scan: back to the title
+   102.198 PASS after the last RESET: the scan ran again to a fresh verdict screen
+   102.198 code-after-reset.txt: code V224JD458DS7UN
+   102.198 snapshot verdict after RESET
+   102.215 ALL CHECKS PASSED
+-- code.txt
+code V224JDA54HJ6AW
+verdict 3 class 3 bestd -9 bestm 12 varied 180 danger 0 pal 0 xl 0 wobble 0 tcheck 0 tgrp 0 toff 0 nine 1
+-- pokeymodel.py --sweep sweep.txt NTSC 400/800
+   reset-800/sweep.txt: 241 clocks (20-260)
+     sweep codes V-ECBC N-DBCC (compare with the screen)
+     steady 64, varied 177: 53 $FFx54/$07x10, 58 $07x63/$FFx1, 59 $07x63/$FFx1, 60 $07x63/$FFx1, 61 $07x62/$FFx1+, 62 $07x63/$83x1, 64 $07x63/$83x1, 67 $07x63/$83x1, 70 $07x55/$1Fx9, 72 $0Fx48/$1Fx16, 73 $0Fx60/$1Fx4, 74 $0Fx58/$1Fx6, 75 $0Fx51/$1Fx13, 77 $0Fx49/$1Fx15, 78 $0Fx54/$1Fx10, 80 $1Fx48/$3Fx16, 81 $0Fx60/$1Fx4, 82 $0Fx58/$1Fx6, 83 $0Fx48/$1Fx16, 85 $0Fx54/$1Fx10
+     matches with the poly from the reset state, by offset: -6:7 -5:6 -4:6 -3:6 -2:6 -1:6 +0:6 +1:5 +2:4 +3:4 +4:4 +5:4 +6:4
+     behaviour: emulator lag: only 10 distinct values in 241 clocks, 198 held from the clock before, 241 of 241 equal to the poly at an earlier clock (not a real chip)
+     Battlezone reads from the sweep: 42 $FF, 96 $1F, 219 $43, 221 $43; TEMP1 (INTCT bit 6 set, halving read at 221) $46  (not dangerous)
+     best offset by refresh group (first-last clock: offset, matches): 20-79: +15 6/60, 80-83: -9 2/4, 84-87: -13 2/4, 88-91: +0 0/4, 92-95: +0 0/4, 96-99: +0 0/4, 100-103: +0 0/4, 104-107: +0 0/4, 108-111: +0 0/4, 112-193: -9 4/82, 194-197: -9 2/4, 198-201: -13 2/4, 202-205: +0 0/4, 206-209: +0 0/4, 210-213: +0 0/4, 214-217: +0 0/4, 218-221: +0 0/4, 222-225: +0 0/4, 226-260: +0 0/35
+     timing check: not possible (no fixed offset to check)
+     behaviour name: MAME-LIKE
+     verdict screen asks for the deep scan (varied near clocks 96/219/221, or rare): no
+     result code for NTSC 400/800: V224J-D458D-S7UN (MAME-LIKE)
+
+== a400-16k: a400 -ramsize 16K, verdict (40 s)
+     0.000 start, mode verdict; keys found: Start Select Option Space no reset key
+== a400-16k: final MAME snapshot shows: POKEYRESET NEEDS 32K OF MEMORY OR MORE (the program stops there)
