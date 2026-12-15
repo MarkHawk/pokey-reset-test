@@ -410,6 +410,8 @@ def check(binpath, labpath, mdpath=None):
         bad += not ok
         steals = [t % LINE for t in range(r['w0'], r['r3'] + 1) if t % LINE in STEALS] if r else []
         bzrows.append((c3, [x + 3 for x in b], r, got, ok, len(steals), listing))
+    gbad = sum(1 for x in rows if x[7] != grp[x[0] - SWEEP.start])
+    print(f'refresh groups: {len(glen)} in grp_len, {nsw - gbad} of {nsw} clocks match the traced code')
     nine = nine_proof(mem0, lab)
     print(nine)
     print(f'sweep: {nsw - sum(1 for x in rows if not x[-1])} of {nsw} clocks on target; '
