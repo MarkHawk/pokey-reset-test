@@ -39,6 +39,10 @@ $27F9  NOP
 $27FA  LDA abs $D20A
 ```
 
+## 9-bit check
+
+9-bit check: read on cycle 107-108 of each line; slowest loop path writes WSYNC on cycle 60 of the next line (deadline 103, all 9 refresh cycles counted); reads on lines 8-234 at most (224 a frame); every phase covered after 9 frames NTSC, 3 frames PAL (12 run).
+
 ## Sweep
 
 | Clock | Delay P | Delay G | Delay K | w0 | w7 | read | Refresh cycles between w7 and read | OK |
