@@ -129,6 +129,9 @@ C_NOFIT = 6
         sta ptr + 1
 .endmacro
 
+; the release, as the title, verdict and combined screens show it (at most 8 characters)
+.define VERSION "V1.2-DEV"
+
 .macro STR text
         jsr puts_inline
         .byte text, 0
@@ -195,6 +198,7 @@ run_all:
         sta uistate
         jsr scan_prepare        ; interrupts off, POKEY as v1.0 had it
         jsr do_sweep
+        jsr nine_check
         jsr analyse
         jsr decide
         jsr make_code
@@ -1119,6 +1123,7 @@ analyse:
 @nofit: lda #C_NOFIT
         sta class
 @danger:
+        jsr timing_check
         ; from the sweep itself: angle read at 96, halving read at 219 / 221
         lda #0
         sta danger
@@ -1213,6 +1218,160 @@ angle_opt_v = opts
 angle_opt_n = opts + 2
 halve_opt_v = opts + 4
 halve_opt_n = opts + 8
+
+;---------------------------------------------------------------- self-checks (v1.2)
+; timing_check: for a fixed-offset, edge or no-fit result, the best offset in each refresh group
+; of the sweep (clocks with the same number of refresh cycles between the SKCTL=7 write and the
+; read; grp_len and NGRP come from tools/timing.py gen). If the chip has one fixed offset, the
+; same offset should fit every group. A group that another offset fits better points to the
+; program's cycle timing in that group, not to the chip. tcheck: 0 not possible (no fixed offset
+; to check), 1 OK, 2 SPLIT (tgrp = first such group, toff = its best offset, $80 if no offset
+; from -16 to +16 fits more than half its clocks: with 33 offsets tried, a few chance matches
+; are expected and say nothing). A group the result's offset fits nowhere is always SPLIT.
+timing_check:
+        lda #0
+        sta tcheck
+        lda class               ; fixed offset (0, 1), edge (2) or no fit (6)
+        cmp #C_NOFIT
+        beq @t
+        cmp #C_EDGE + 1
+        bcc @t
+        rts
+@t:     ldx bestd               ; the offsets this result allows: bestd, or edgelo and edgelo + 1
+        ldy #0
+        cmp #C_EDGE
+        bne @a
+        ldx edgelo
+        iny
+@a:     stx alo
+        sty tmp
+        txa
+        clc
+        adc tmp
+        sta ahi
+        ldx #NGRP - 1
+        lda #0
+@z:     sta gbm, x
+        sta gam, x
+        dex
+        bpl @z
+        lda #$F0                ; -16
+        sta dval
+@d:     jsr set_ptr2_d
+        ldx #0
+        stx gcur
+        lda grp_len
+        sta glen
+        ldy #0
+@c:     lda sv1, y
+        cmp (ptr2), y
+        bne @n
+        inc gcur
+@n:     dec glen
+        bne @nx
+        lda gcur                ; end of group X: best so far, and best at an allowed offset
+        cmp gbm, x
+        bcc @s
+        beq @s
+        sta gbm, x
+        lda dval
+        sta gbd, x
+@s:     lda dval
+        cmp alo
+        beq @al
+        cmp ahi
+        bne @s2
+@al:    lda gcur
+        cmp gam, x
+        bcc @s2
+        sta gam, x
+@s2:    inx
+        lda grp_len, x
+        sta glen
+        lda #0
+        sta gcur
+@nx:    iny
+        cpy #SW_COUNT
+        bne @c
+        inc dval
+        lda dval
+        cmp #17
+        bne @d
+        lda #1
+        sta tcheck
+        ldx #0
+@v:     lda gam, x              ; OK: an allowed offset fits some clock of this group, and at
+        beq @sp                 ; least as well as any offset
+        cmp gbm, x
+        bcs @ok
+@sp:    lda grp_len, x          ; SPLIT: the best offset, if it fits more than half the group
+        lsr a                   ; (best > length / 2, rounded down); else $80, no fit
+        cmp gbm, x
+        lda #$80
+        bcs @nf
+        lda gbd, x
+@nf:    sta toff
+        stx tgrp
+        lda #2
+        sta tcheck
+        rts
+@ok:    inx
+        cpx #NGRP
+        bne @v
+        rts
+
+; nine_check: RANDOM in 9-bit mode (AUDCTL bit 7), read once a scan line, 114 clocks apart, with
+; display DMA off. The pattern 00 DF EE 16 B9 is from Altirra's source (ATAudio pokeytables.cpp),
+; which notes it as verified on a real machine; this check is written independently. The 9-bit
+; poly has period 511 and 114 is prime to it, so 515 reads pass through every phase: the pattern
+; must appear within them, wherever the poly started. nine: 1 OK, 2 FAIL.
+nine_check:
+        jsr wait_vblank
+        lda #0                  ; no display DMA: every read on the same cycle of its line
+        sta DMACTL
+        sta n9m
+        lda #$80
+        sta AUDCTL
+        lda #<600
+        sta n9c
+        lda #>600
+        sta n9c + 1
+        lda #2
+        sta nine
+        sta WSYNC
+@l:     sta WSYNC
+        lda RANDOM
+        ldx n9m
+        cmp pat9, x
+        beq @hit
+        ldx #0                  ; no match: start again (only the first byte is $00)
+        cmp #0
+        bne @set
+        inx
+@set:   stx n9m
+        jmp @cnt
+@hit:   inx
+        stx n9m
+        cpx #5
+        bne @cnt
+        lda #1
+        sta nine
+        bne @done
+@cnt:   lda n9c
+        bne @dc
+        dec n9c + 1
+@dc:    dec n9c
+        lda n9c
+        ora n9c + 1
+        bne @l
+@done:  lda #0
+        sta AUDCTL
+        jsr wait_vblank
+        lda #$22                ; the status display, as show_status left it
+        sta DMACTL
+        rts
+
+pat9:   .byte $00, $DF, $EE, $16, $B9
 
 set_ptr2_d:                     ; ptr2 = polytab + SW_FIRST + dval (signed)
         lda dval
@@ -2006,3 +2165,16 @@ e_m2:   .res 256
 mtr0:   .res 16                 ; trials per minute, 24-bit
 mtr1:   .res 16
 mtr2:   .res 16
+gbm:    .res NGRP               ; timing check, per refresh group: best count, its offset, and the
+gbd:    .res NGRP               ;   best count at an offset the result allows
+gam:    .res NGRP
+gcur:   .res 1
+glen:   .res 1
+alo:    .res 1
+ahi:    .res 1
+tcheck: .res 1                  ; 0 not possible, 1 OK, 2 SPLIT
+tgrp:   .res 1
+toff:   .res 1
+nine:   .res 1                  ; 9-bit check: 1 OK, 2 FAIL
+n9m:    .res 1
+n9c:    .res 2

@@ -412,7 +412,7 @@ title:
         PRINT 8, 2, "THE SCAN STARTS IN 5 SECONDS"
         PRINT 9, 2, "(OR PRESS START). HANDS OFF DURING"
         PRINT 10, 2, "THE SCAN: SILENCE IS NORMAL."
-        PRINT 11, 2, "POKEY RESET TEST V1.1.1"
+        PRINT 11, 2, .concat("POKEY RESET TEST ", VERSION)
         lda #$0E
         sta rowlum + 8
         lda #$06
@@ -685,7 +685,9 @@ force_example:
 
 ; verdict_screen: build and open the verdict screen (or, after a deep scan, the combined
 ; screen); play its sound if vsound is set. Every story is at most 3 rows (0-2); the code
-; rows are 3-5; row 6 asks for the photograph, row 7 says where to post it.
+; rows are 3-5; row 6 the timing check (on MAME-LIKE, the line for emulator authors), row 7 the
+; 9-bit check; rows 8-9 ask for the photograph and say where to post it; rows 10-11 the keys,
+; with the release at the right of row 11.
 verdict_screen:
         jsr vscreen_clear
         jsr verdict_head
@@ -713,41 +715,97 @@ verdict_screen:
         PRINT 0, 0, "MAME-LIKE BEHAVIOUR; NOT PROOF OF"
         PRINT 1, 0, "EMULATION. RANDOM HOLDS BETWEEN"
         PRINT 2, 0, "UPDATES. REAL HARDWARE COUNTS."
-        PRINT 8, 0, "EMULATOR AUTHORS: COMPARE THIS CODE."
-        lda #$06
-        sta rowlum + 8
         jmp @c
 @n3:    PRINT 0, 0, "THANK YOU! THIS RESULT STILL MATTERS:"
         PRINT 1, 0, "EVERY CHIP TESTED NARROWS THE SEARCH."
 @c:     lda #3
         jsr put_code_rows
-        PRINT 11, 34, "V1.1.1"      ; release, for photos (row 11 text ends by column 26)
-        PRINT 6, 0, "PHOTOGRAPH THIS SCREEN FIRST, POST IT AT"
-        PRINT 7, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
-        lda #$0E
-        sta rowlum + 6
-        lda wobble
-        beq *+5
-        jmp @wb
-        PRINT 9, 0, "START: DEEP SCAN (ABOUT 15 MIN)"
-        PRINT 10, 0, "SELECT: RAW DATA (FOR THE CURIOUS)"
-        PRINT 11, 0, "OPTION: PLAY THE TUNE AGAIN"
+        PRINT 11, 32, VERSION       ; release, for photos (row 11 text ends by column 29)
+        lda verdict
+        cmp #V_EMU
+        bne @tc
+        PRINT 6, 0, "EMULATOR AUTHORS: COMPARE THIS CODE."
+        jmp @nc
+@tc:    lda #6
+        jsr row_ptr
+        jsr put_tcheck
+@nc:    lda #7
+        jsr row_ptr
+        jsr put_nine
+        PRINT 8, 0, "PHOTOGRAPH THIS SCREEN FIRST, POST IT AT"
+        PRINT 9, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
         lda #$06
-        sta rowlum + 9
+        sta rowlum + 6
+        sta rowlum + 7
         sta rowlum + 10
         sta rowlum + 11
-        jmp vs_open
-@wb:    PRINT 8, 0, "YOUR CHIP WOBBLES NEAR THE CRITICAL"
-        PRINT 9, 0, "CLOCK: PLEASE RUN THE DEEP SCAN (START)"
-        PRINT 10, 0, "SELECT: RAW DATA (FOR THE CURIOUS)"
-        PRINT 11, 0, "OPTION: PLAY THE TUNE AGAIN"
         lda #$0E
         sta rowlum + 8
-        sta rowlum + 9
-        lda #$06
-        sta rowlum + 10
-        sta rowlum + 11
+        lda wobble
+        bne @wb
+        PRINT 10, 0, "START: DEEP SCAN (15 MIN)  OPTION: TUNE"
+        PRINT 11, 0, "SELECT: RAW DATA"
         jmp vs_open
+@wb:    PRINT 10, 0, "CHIP WOBBLES: START RUNS THE DEEP SCAN"
+        PRINT 11, 0, "SELECT: RAW DATA  OPTION: TUNE"
+        lda #$0E
+        sta rowlum + 10
+        jmp vs_open
+
+; "TIMING CHECK: OK (19 REFRESH GROUPS)" at ptr. SPLIT gives the first clock of the group and
+; the offset that fits it best (at most 40 characters: "..., NO FIT" when no offset from -16
+; to +16 fits more than half the group's clocks)
+.assert NGRP = 19, error, "put_tcheck says 19 refresh groups"
+put_tcheck:
+        STR "TIMING CHECK: "
+        lda tcheck
+        bne @1
+        STR "NOT POSSIBLE (NO OFFSET)"
+        rts
+@1:     cmp #1
+        bne @2
+        STR "OK (19 REFRESH GROUPS)"
+        rts
+@2:     STR "SPLIT AT CLOCK "
+        lda #SW_FIRST
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        sta num + 3
+        tax
+@g:     cpx tgrp
+        beq @p
+        lda num
+        clc
+        adc grp_len, x
+        sta num
+        bcc *+4
+        inc num + 1
+        inx
+        bne @g
+@p:     jsr putdec_l
+        lda toff
+        cmp #$80
+        bne @o
+        STR ", NO FIT"
+        rts
+@o:     STR " ("
+        lda toff
+        jsr putsd
+        lda #')'
+        jmp putc
+
+; "9-BIT CHECK: OK (00 DF EE 16 B9 SEEN)" at ptr
+put_nine:
+        STR "9-BIT CHECK: "
+        lda nine
+        cmp #1
+        bne @f
+        STR "OK (00 DF EE 16 B9 SEEN)"
+        rts
+@f:     STR "FAIL (NO 00 DF EE 16 B9)"
+        rts
 
 ; the headline and colours of the verdict (the same on the combined screen)
 verdict_head:
@@ -861,7 +919,28 @@ combined_screen:
         jsr put_code_rows
         PRINT 5, 0, "PHOTOGRAPH THIS SCREEN TOO, POST IT AT"
         PRINT 6, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
-        PRINT 7, 34, "V1.1.1"       ; release, for photos (row 7 is otherwise empty)
+        PRINT 7, 32, VERSION        ; release, for photos (the checks end by column 25)
+        SETPTR 7, 0                 ; "TIMING: OK  9-BIT: OK"; "-" when the timing check is not possible
+        STR "TIMING: "
+        ldx tcheck
+        bne @t1
+        lda #'-'
+        jsr putc
+        jmp @t3
+@t1:    dex
+        bne @t2
+        STR "OK"
+        jmp @t3
+@t2:    STR "SPLIT"
+@t3:    STR "  9-BIT: "
+        lda nine
+        cmp #1
+        bne @t4
+        STR "OK"
+        jmp @t5
+@t4:    STR "FAIL"
+@t5:    lda #$06
+        sta rowlum + 7
         PRINT 10, 0, "START: DEEP SCAN AGAIN  OPTION: TUNE"
         PRINT 11, 0, "SELECT: RAW DATA AND DEEP SCAN PAGES"
         lda #$0E
@@ -1366,18 +1445,19 @@ pm_num: ldx gi
         rts
 
 ; ---------------------------------------------------------------- result code
-; 70 bits, written as 14 characters from a 32-letter alphabet without 0, O, 1 or I:
-;   version 2 (=1), class 3, parameter 17 (offset, edge, start state or distinct values,
-;   two's complement for offsets), PAL 1, XL/XE 1, danger 2, varied clocks 8, best fit 8,
-;   sweep code V 16, then a 12-bit check: CRC-16/CCITT-FALSE of the first 58 bits and 6 zero
-;   bits, low 12 bits. tools/pokeymodel.py --code decodes it.
-; Result codes. Quick code (after the sweep), 14 characters, 70 bits: version 1 (2 bits),
-; class 3, parameter 17, PAL 1, XL 1, danger 2, varied 8, best match 8, sweep digest 16, then a
-; 12-bit check. Combined code (after a deep scan), 16 characters, 80 bits: version 2, class 3,
-; parameter 17, PAL 1, XL 1, danger 2, sweep digest 16, complete 1, trials/1024 10 (1023 when
-; complete), TEMP1=$88 count 15 (0 + 14 bits exact, or 1 + count/128), then the 12-bit check.
+; Written as characters from a 32-letter alphabet without 0, O, 1 or I. The parameter is the
+; offset, edge, start state or count of distinct values (two's complement for offsets).
+; v1.2 writes version 3 in both codes; v1.0 to v1.1.1 wrote 1 (quick) and 2 (combined), with a
+; 16-bit sweep digest where version 3 has the digest's low 12 bits and the two checks. The
+; lengths and bit counts are unchanged, so tools/pokeymodel.py --code tells them apart by version.
+; Quick code (after the sweep), 14 characters, 70 bits: version 3 (2 bits), class 3, parameter
+; 17, PAL 1, XL 1, danger 2, varied 8, best match 8, sweep digest 12 (low 12 bits of V), timing
+; check 2, 9-bit check 2, then a 12-bit check. Combined code (after a deep scan), 16 characters,
+; 80 bits: version 3, class 3, parameter 17, PAL 1, XL 1, danger 2, sweep digest 12, timing
+; check 2, 9-bit check 2, complete 1, trials/1024 10 (1023 when complete), TEMP1=$88 count 15
+; (0 + 14 bits exact, or 1 + count/128), then the 12-bit check.
 ; The check is CRC-16/CCITT-FALSE of the data bits padded with zeros to whole bytes, low 12 bits.
-; tools/pokeymodel.py --code decodes both.
+; tools/pokeymodel.py --code decodes all three versions.
 make_code:
         lda #14
         sta codelen
@@ -1533,18 +1613,24 @@ code_head:                      ; version (A), class, parameter, PAL, XL, danger
         ldx #2
         jmp pushbits
 
-push_crcv:
+push_crcv:                      ; sweep digest (low 12 bits), timing check, 9-bit check
         lda crcv + 1
-        ldx #8
+        ldx #4
         jsr pushbits
         lda crcv
         ldx #8
+        jsr pushbits
+        lda tcheck
+        ldx #2
+        jsr pushbits
+        lda nine
+        ldx #2
         jmp pushbits
 
 code_fields:
         lda gi
         pha
-        lda #1
+        lda #3
         jsr code_head
         pla
         sta gi
@@ -1559,7 +1645,7 @@ code_fields:
 code_fields2:
         lda gi
         pha
-        lda #2
+        lda #3
         jsr code_head
         pla
         sta gi
