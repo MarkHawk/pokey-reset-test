@@ -1,6 +1,6 @@
 # The Battlezone Bug Hunt: a POKEY test for Atari 8-bit computers
 
-**Current version: v1.1. Altirra 4.40 tested; real-hardware results wanted.**
+**Current version: v1.1.1. Checked in MAME 0.285 and (v1.1) Altirra 4.40; real-hardware results wanted.**
 
 In 1980, Atari's Battlezone arcade machines sometimes showed impossible scores in the millions.
 Even Atari could never reproduce it. An investigation of the game code found a race in its
@@ -13,7 +13,7 @@ post. **Every result helps, "innocent" ones included.**
 
 ## How to run it
 
-1. **Download v1.1:** [pokeyreset.xex](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1/pokeyreset.xex) or [pokeyreset.atr](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1/pokeyreset.atr).
+1. **Download v1.1.1:** [pokeyreset.xex](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1.1/pokeyreset.xex) or [pokeyreset.atr](https://github.com/MarkHawk/pokey-reset-test/releases/download/v1.1.1/pokeyreset.atr).
 2. **Load it** like any game:
    - **SDrive-MAX, SIO2SD and other SD-card drives:** copy `pokeyreset.atr` to the card,
      mount it as D1: and switch on (or pick `pokeyreset.xex` if your drive loads .xex files).
@@ -38,18 +38,19 @@ just says it needs 32K.
 
 When the scan finishes you get one of four verdicts, with a short tune. Each one says
 **PHOTOGRAPH THIS SCREEN FIRST**, so the quick result is saved before anything else happens. These pictures come from
-the MAME emulator. Three were made with example builds that force the verdict, so the numbers on
-them are not real results.
+the MAME emulator. MAME-LIKE is a real MAME result. The other three were made with example builds
+that force the verdict (they say EXAMPLE BUILD), so the numbers on them are not real results. Every
+result screen shows the release, **V1.1.1**, at the bottom right.
 
 | | |
 |---|---|
 | <img src="media/verdict-innocent.png" width="400" alt="Example: YOUR POKEY IS INNOCENT, on green"> | **YOUR POKEY IS INNOCENT** (green). Your chip behaves the normal way, so on a Battlezone board it could not cause the bug. That is a useful result: please post it. (Example build.) |
-| <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! YOUR POKEY HAS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! YOUR POKEY HAS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). On a Battlezone board this chip could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build; there is also [a short video with sound](media/match-example.mp4).) |
-| <img src="media/verdict-rare.png" width="400" alt="Example: RARE CHIP! PLEASE POST IT!, on amber"> | **RARE CHIP!** (amber). Your chip does something we haven't seen yet. It doesn't match the trait, but it shows how real chips differ. Please post it. (Example build.) |
-| <img src="media/verdict-emulator.png" width="400" alt="EMULATOR DETECTED, as MAME shows it"> | **EMULATOR DETECTED.** You ran it in an emulator whose POKEY doesn't work clock by clock, so the test can't see anything. Emulator authors: the code is there for you to compare. (A real result, from MAME 0.285.) |
+| <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). On a Battlezone board this chip could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build; there is also [a short video with sound](media/match-example.mp4).) |
+| <img src="media/verdict-rare.png" width="400" alt="Example: OTHER BEHAVIOUR, PLEASE POST IT!, on amber"> | **OTHER BEHAVIOUR. PLEASE POST IT!** (amber). Your chip does something we haven't seen yet. It doesn't match the trait, but it shows other possible POKEY behaviour. Please post it. (Example build; this one also shows the deep-scan request.) |
+| <img src="media/verdict-emulator.png" width="400" alt="MAME-LIKE BEHAVIOUR, as MAME 0.285 shows it"> | **MAME-LIKE BEHAVIOUR.** RANDOM holds its value between updates, as MAME's POKEY does. That is not proof of emulation, but a real chip is not expected to do it, and the test can't see the reset behaviour through it. Emulator authors: the code is there for you to compare. (A real result, from MAME 0.285.) |
 
-**In Altirra?** Altirra shows MATCH because of how it models POKEY after a reset; only real
-hardware counts. See the write-up's
+**In Altirra?** Altirra shows MATCH (behaviour ALTIRRA-LIKE +7) because of how it models POKEY
+after a reset. That is not hardware evidence: only real hardware counts. See the write-up's
 [Altirra note](https://github.com/MarkHawk/battlezone-score-bug/blob/main/docs/altirra-check.md).
 
 Every verdict screen shows:
@@ -60,10 +61,13 @@ Every verdict screen shows:
 - **The key readings** (for example `94:0F 95:0F 96:1F 219:43 221:43 VAR:0`): what the chip
   returned at the moments that matter, and how many of the 241 readings varied. One photo of the
   verdict screen carries everything important.
-- What the program found, and whether your machine is PAL or NTSC, XL/XE or 400/800.
+- The behaviour line: what the program found (`OFFSET 0`, `OFFSET -2`, `ALTIRRA-LIKE +7`, another
+  `OFFSET d CLOCKS`, `EDGE a/b CLOCKS`, `MAME-LIKE`, `FREE-RUNNING, NO RESET`, `OTHER START STATE n`
+  or `OTHER: SEE RAW DATA`), and whether your machine is PAL or NTSC, XL/XE or 400/800.
+- The release, `V1.1.1`, at the bottom right.
 
 If your chip gave different values from one trial to the next near the clocks that matter
-(clocks 90 to 100 or 215 to 225), or the verdict is RARE, the screen also says **YOUR CHIP
+(clocks 90 to 100 or 215 to 225), or the verdict is OTHER BEHAVIOUR, the screen also says **YOUR CHIP
 WOBBLES NEAR THE CRITICAL CLOCK: PLEASE RUN THE DEEP SCAN (START)**. Then the deep scan really
 helps: it shows how often the wobble lands on each value. Otherwise the deep scan is an optional
 extra.
@@ -87,7 +91,7 @@ gave TEMP1=$88 (the value that corrupts Battlezone's score) and the two commones
 one 16-character code that covers both scans, and it says **PHOTOGRAPH THIS SCREEN TOO**. The
 quick scan's results are kept, untouched, while the deep scan runs. SELECT then shows the raw
 data, the deep scan totals and the counts **minute by minute**, so any drift as the chip warms up
-shows. (This picture is from MAME, where the verdict is EMULATOR DETECTED.)
+shows. (This picture is from MAME 0.285, where the verdict is MAME-LIKE BEHAVIOUR.)
 
 **If you're willing to run the deep scan,** please run it twice: once from cold (straight after
 switching on), and once after the machine has been on for 30 minutes. A chip's timing can shift a
@@ -111,7 +115,7 @@ that is interesting too.
 
 ## Hall of POKEYs
 
-**Chips tested: 0 · Innocent: 0 · Matches: 0 · Rare: 0**
+**Chips tested: 0 · Innocent: 0 · Matches: 0 · Other behaviour: 0**
 
 | Who | Machine | PAL/NTSC | Result |
 |---|---|---|---|
@@ -153,21 +157,24 @@ The rules are the same in the program and in `tools/pokeymodel.py`:
 
 1. **Fit**: the offset d (−16 to +16 clocks) at which the most clocks match the generator's
    sequence from the reset state. If at least 229 of 241 match (95%), the chip resets the
-   generator, d clocks early or late: `EXACT (OFFSET 0)` or `OFFSET d CLOCKS`. If some readings
+   generator, d clocks early or late: `OFFSET 0`, or `OFFSET d CLOCKS` (shown as `OFFSET -2` and
+   `ALTIRRA-LIKE +7` for those two offsets). If some readings
    also take the value from one clock later or earlier, it is `EDGE a/b CLOCKS`.
-2. Otherwise, if there are 40 or fewer distinct values in 241 clocks: **emulator lag**. A real
+2. Otherwise, if there are 40 or fewer distinct values in 241 clocks: `MAME-LIKE` (RANDOM held
+   between updates). A real
    chip gives a new value on almost every clock: over 100 distinct values in this range at any
    alignment.
-3. Otherwise, if 121 or more clocks vary between trials: **free-running** (the reset does not
-   reset the generator).
-4. Otherwise a search of all 131,071 start states: **other start state n**, or **no fit**.
+3. Otherwise, if 121 or more clocks vary between trials: `FREE-RUNNING, NO RESET` (the reset
+   does not reset the generator).
+4. Otherwise a search of all 131,071 start states: `OTHER START STATE n`, or `OTHER: SEE RAW DATA`.
 
 **Danger** comes from the sweep's own values at clock 96 (the angle read) and clocks 219 and 221
 (the halving read). TEMP1 is $88 when the angle read's low four bits are 3 and the halving read's
 bit 0 is 1 (with the game's timer bit 6 set, half of all starts). If any combination of the values
 seen there gives $88, the chip is a **MATCH**. Otherwise, an exact or fixed-offset fit is
-**INNOCENT**, emulator lag is **EMULATOR**, and anything else is **RARE**. Of the fixed offsets,
-only −2 is dangerous.
+**INNOCENT**, `MAME-LIKE` is **MAME-LIKE BEHAVIOUR**, and anything else is **OTHER BEHAVIOUR**. Of
+the fixed offsets the fit tries (−16 to +16), −14, −2 and +7 give TEMP1=$88 in the model; +7 is
+what Altirra shows.
 
 ### The result code
 
@@ -215,7 +222,7 @@ python3 tools/pokeymodel.py --sweep sweep.txt NTSC XL    # the code a sweep file
 
 ### In emulators
 
-In MAME 0.285 (NTSC 800XL) the program reports **EMULATOR DETECTED**. The sweep holds a few values
+In MAME 0.285 (NTSC 800XL) the program reports **MAME-LIKE BEHAVIOUR**. The sweep holds a few values
 over long runs of clocks ($FF up to clock 53, then $07, $0F, $1F, ...): 11 distinct values in 241
 clocks, each the generator's value at some earlier clock, and 177 clocks varied between trials (the
 exact numbers, and so the code, change a little from run to run in MAME). MAME
@@ -223,13 +230,21 @@ works out RANDOM only when it brings POKEY up to date, not on every clock, so a 
 value from the last update. That is fine for games, but not for this test. The same lag made MAME's
 Battlezone read $FF, $FF, $EC at game start, which is why the question can't be settled in an
 emulator. In the deep scan MAME's commonest triples were `FF 3F 0C` and `FF 1F 86` (TEMP1 $8D,
-460,777 and 460,597 of 1,048,576 trials), never $88, and the counts held steady minute by minute. The full data from the release check is in `docs/mame-a800xl-*.txt`, with the raw data
-and deep scan screens in `media/`.
+460,777 and 460,597 of 1,048,576 trials), never $88, and the counts held steady minute by minute. The full data from the v1.0 release check is in `docs/mame-a800xl-*.txt`, with the raw data
+and deep scan pages in `media/`. The v1.1.1 rerun gave the same verdict and the same two codes (the
+counts differ a little, as MAME's do from run to run); its log is in `docs/mame-v1.1.1-check.txt`,
+and `media/deep-combined.png` is from that run. On PAL (`a800xlp`, data in `docs/mame-a800xlp-*.txt`)
+MAME also shows MAME-LIKE BEHAVIOUR (10 distinct values, 207 clocks varied), and its deep scan
+counted 103 TEMP1=$88 trials in 1,048,576, from two rare triples (`FF C3 19` and `FF 83 19` at
+clock 221). That comes from MAME's held values, not from any chip.
 
 **Altirra** emulates POKEY clock by clock, and its manual says the generator "begins counting
-immediately" when SKCTL leaves the reset state. So in Altirra we expect a steady sweep that fits
-the reset sequence at one fixed offset: INNOCENT, unless the offset is −2. We have not run Altirra
-ourselves. Emulators, even very good ones, are not hardware: only a real chip settles it.
+immediately" when SKCTL leaves the reset state. So in Altirra we expected a steady sweep that fits
+the reset sequence at one fixed offset. In Altirra 4.40 (PAL XL/XE) v1.1 showed **MATCH**, behaviour
+`ALTIRRA-LIKE +7`, with 0 of 241 clocks varied: offset +7 is one that gives TEMP1=$88. That is how
+Altirra models POKEY after a reset, not hardware evidence. Emulators, even very good ones, are not
+hardware: only a real chip settles it. See the write-up's
+[Altirra note](https://github.com/MarkHawk/battlezone-score-bug/blob/main/docs/altirra-check.md).
 
 ### The look and the music
 
@@ -261,7 +276,7 @@ You need cc65 (ca65 and ld65, version 2.18 or later) and Python 3.
 
 ```
 ./build.sh                       # or CC65_BIN=/path/to/cc65/bin ./build.sh
-FORCE=1 ./build.sh               # an example build (0 INNOCENT, 1 MATCH, 2 RARE, 3 EMULATOR)
+FORCE=1 ./build.sh               # an example build (0 INNOCENT, 1 MATCH, 2 OTHER BEHAVIOUR, 3 MAME-LIKE)
 ```
 
 This regenerates the character set, the wireframe tables, the music and the delay tables. It then
