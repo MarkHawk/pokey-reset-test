@@ -21,7 +21,8 @@
 --   PRT_SIM   TEST ONLY (SIMULATED: not MAME's POKEY and not a chip): during the scan, every
 --             RANDOM read returns what a chip with this fixed offset would give: in the sweep
 --             rnd(clock + offset) from MAME's 17-bit poly (pokeymodel.py rnd); in the 9-bit
---             check MAME's 9-bit poly read 114 clocks apart. For checking the program's own
+--             check MAME's 9-bit poly stepped once per CPU cycle of emulated time since the
+--             AUDCTL write (so any gap between reads is simulated too). For checking the program's own
 --             analysis paths (MATCH, the timing check, the 9-bit check) in MAME.
 --   PRT_SIM_SPLIT  with PRT_SIM: "A-B:s" adds s to the offset for clocks A-B (a timing error)
 --   PRT_SIM_9      with PRT_SIM: "fail" makes the 9-bit reads miss the pattern
@@ -80,9 +81,9 @@ if sim then
   local sa, sb, ss = (os.getenv("PRT_SIM_SPLIT") or ""):match("(%d+)-(%d+):(-?%d+)")
   sa, sb, ss = tonumber(sa), tonumber(sb), tonumber(ss)
   local fail9 = os.getenv("PRT_SIM_9") == "fail"
-  local nine_on, n9 = false, 0
+  local nine_on, n9, t9 = false, 0, 0
   SIM_W = mem:install_write_tap(0xD208, 0xD208, "sim_audctl", function(o, d)
-    nine_on = (d & 0x80) ~= 0; n9 = 0
+    nine_on = (d & 0x80) ~= 0; n9 = 0; t9 = now()
     return d
   end)
   SIM_R = mem:install_read_tap(0xD20A, 0xD20A, "sim_random", function(o, d)
@@ -90,7 +91,8 @@ if sim then
     if nine_on then
       n9 = n9 + 1
       if fail9 then return (n9 * 37) & 0xFF end
-      return P9[(100 + 114 * n9) % 511]
+      local clk = rd(ISPAL) ~= 0 and 1773447 or 1789772.5      -- CPU clock, PAL or NTSC
+      return P9[(100 + math.floor((now() - t9) * clk + 0.5)) % 511]
     end
     local k = 20 + rd(SI)
     local off = sim
