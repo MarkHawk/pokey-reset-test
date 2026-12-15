@@ -1320,51 +1320,65 @@ timing_check:
         bne @v
         rts
 
-; nine_check: RANDOM in 9-bit mode (AUDCTL bit 7), read once a scan line, 114 clocks apart, with
-; display DMA off. The pattern 00 DF EE 16 B9 is from Altirra's source (ATAudio pokeytables.cpp),
-; which notes it as verified on a real machine; this check is written independently. The 9-bit
-; poly has period 511 and 114 is prime to it, so 515 reads pass through every phase: the pattern
-; must appear within them, wherever the poly started. nine: 1 OK, 2 FAIL.
+; nine_check: RANDOM in 9-bit mode (AUDCTL bit 7), read once a scan line (STA WSYNC + LDA
+; RANDOM), with display DMA off. The Altirra Hardware Reference Manual (2026-01-02 edition,
+; section 5.5, "9/17-bit noise generator") gives part of that sequence as 00 DF EE 16 B9; this
+; check is written independently. The 9-bit poly has period 511, prime to 114, so reads one
+; line apart step through all its phases. The reads are taken only on scan lines 8 to 234 of
+; each frame (NINE_N reads from VCOUNT 4), well clear of vertical blank (from line 248), so the
+; check does not depend on how WSYNC behaves there (MAME 0.285 does not release WSYNC on lines
+; 248 and later). Over NINE_FRAMES consecutive frames those reads cover every phase on NTSC
+; (262 lines) and PAL (312 lines): tools/timing.py check proves the timing and the coverage.
+; nine: 1 OK, 2 FAIL.
+NINE_N      = 224               ; reads per frame
+NINE_FRAMES = 12
 nine_check:
         jsr wait_vblank
         lda #0                  ; no display DMA: every read on the same cycle of its line
         sta DMACTL
-        sta n9m
         lda #$80
         sta AUDCTL
-        lda #<600
-        sta n9c
-        lda #>600
-        sta n9c + 1
         lda #2
         sta nine
-        sta WSYNC
-@l:     sta WSYNC
-        lda RANDOM
+        lda #NINE_FRAMES
+        sta n9c
+n9_frame:
+        lda VCOUNT              ; wait for lines 8-9
+        cmp #4
+        bne n9_frame
+        lda #0
+        sta n9m
+        lda #NINE_N
+        sta n9k
+n9_align:
+        sta WSYNC               ; the first read comes on the line after this one ends
+n9_top: sta WSYNC               ; timed loop (tools/timing.py check): one read a line
+n9_rd:  lda RANDOM
         ldx n9m
         cmp pat9, x
-        beq @hit
+        beq n9_hit
         ldx #0                  ; no match: start again (only the first byte is $00)
         cmp #0
-        bne @set
+        bne n9_set
         inx
-@set:   stx n9m
-        jmp @cnt
-@hit:   inx
+n9_set: stx n9m
+        dec n9k
+        bne n9_top
+        beq n9_next
+n9_hit: inx
         stx n9m
         cpx #5
-        bne @cnt
-        lda #1
+        beq n9_ok
+        dec n9k
+        bne n9_top
+n9_next:
+        dec n9c
+        bne n9_frame
+        beq n9_done
+n9_ok:  lda #1
         sta nine
-        bne @done
-@cnt:   lda n9c
-        bne @dc
-        dec n9c + 1
-@dc:    dec n9c
-        lda n9c
-        ora n9c + 1
-        bne @l
-@done:  lda #0
+n9_done:
+        lda #0
         sta AUDCTL
         jsr wait_vblank
         lda #$22                ; the status display, as show_status left it
@@ -2176,5 +2190,6 @@ tcheck: .res 1                  ; 0 not possible, 1 OK, 2 SPLIT
 tgrp:   .res 1
 toff:   .res 1
 nine:   .res 1                  ; 9-bit check: 1 OK, 2 FAIL
-n9m:    .res 1
-n9c:    .res 2
+n9m:    .res 1                  ; 9-bit check: pattern bytes matched so far
+n9c:    .res 1                  ; frames left
+n9k:    .res 1                  ; reads left in this frame

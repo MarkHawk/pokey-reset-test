@@ -223,6 +223,93 @@ def gen(path):
     print(f'wrote {path}: {len(sw)} sweep clocks, Battlezone sets 219/221, sled sizes ' +
           ', '.join(f'{k} {v}' for k, v in need.items()))
 
+# ---------------------------------------------------------------- the 9-bit check's read loop
+# Altirra Hardware Reference Manual (2026-01-02): 4.9, a write to WSYNC up to cycle 103 waits for
+# the start of horizontal blank on the same line and the next instruction resumes at cycle 105
+# (its first cycle may run at 104); 4.14, nine refresh cycles on every line, from cycle 25 every
+# 4 cycles, also in vertical blank. VCOUNT is the scan line / 2.
+NINE_OPS = {   # opcode: (length, cycles, kind) kind: plain, branch, wsync-able store
+    0x8D: (3, 4, 'st'), 0x8E: (3, 4, 'st'), 0xAD: (3, 4, ''), 0xAE: (3, 4, ''), 0xDD: (3, 5, ''),
+    0xCE: (3, 6, ''), 0xA2: (2, 2, ''), 0xA9: (2, 2, ''), 0xC9: (2, 2, ''), 0xE0: (2, 2, ''),
+    0xE8: (1, 2, ''), 0xF0: (2, 0, 'br'), 0xD0: (2, 0, 'br'),
+}   # CMP abs,X counted as 5 (4, +1 if it crosses a page): an upper bound
+LINES = {'NTSC': 262, 'PAL': 312}
+VBLANK_FROM = 248              # MAME 0.285 antic.h VBL_START; real vertical blank starts there too
+
+def nine_paths(mem, start, stops):
+    """Every path from `start`: list of (end address, cycles to the end, cycles to each WSYNC
+    write). A path ends at the first STA WSYNC (cycles counted to its write cycle, the 4th) or at
+    an address in `stops`. Branches: 2 cycles not taken, 3 taken, 4 taken across a page."""
+    out, todo = [], [(start, 0)]
+    while todo:
+        pc, c = todo.pop()
+        for _ in range(64):
+            if pc in stops:
+                out.append((pc, c, None)); break
+            op = mem[pc]
+            if op not in NINE_OPS:
+                raise SystemExit(f'nine_check: unexpected opcode ${op:02X} at ${pc:04X}')
+            ln, cy, kind = NINE_OPS[op]
+            if kind == 'st' and (mem[pc + 1] | mem[pc + 2] << 8) == WSYNC:
+                out.append((pc, c + 4, 'wsync')); break
+            if kind == 'br':
+                off = mem[pc + 1]; nxt = pc + 2
+                tgt = nxt + (off - 256 if off & 0x80 else off)
+                todo.append((tgt, c + (3 if tgt >> 8 == nxt >> 8 else 4)))
+                pc, c = nxt, c + 2
+                continue
+            pc, c = pc + ln, c + cy
+        else:
+            raise SystemExit('nine_check: path too long')
+    return out
+
+def nine_proof(mem, lab):
+    """Prove the 9-bit read loop's timing and coverage from the assembled bytes; returns text."""
+    # NINE_N and NINE_FRAMES from the code: LDA #NINE_FRAMES; STA n9c; n9_frame: ... and
+    # LDA #NINE_N; STA n9k; n9_align:
+    fa, na = lab['n9_frame'], lab['n9_align']
+    assert mem[fa - 5] == 0xA9 and mem[fa - 3] == 0x8D and mem[na - 5] == 0xA9 and mem[na - 3] == 0x8D
+    frames, n_reads = mem[fa - 4], mem[na - 4]
+    rd, top = lab['n9_rd'], lab['n9_top']
+    assert mem[top] == 0x8D and (mem[top + 1] | mem[top + 2] << 8) == WSYNC, 'n9_top is not STA WSYNC'
+    assert top + 3 == rd and mem[rd] == 0xAD and (mem[rd + 1] | mem[rd + 2] << 8) == RANDOM
+    # 1. the read: the instruction after the WSYNC wait starts on cycle 104 or 105; its read is
+    #    its 4th cycle, 107 or 108. No refresh cycle there, and no display DMA: the same cycle on
+    #    every line.
+    assert not any(t % LINE in STEALS for t in range(104, 109)), 'refresh near the WSYNC release'
+    # 2. every path from the read back to STA WSYNC at n9_top writes it by cycle 103 of the next
+    #    line, even if all nine refresh cycles fall in it, so the next read is one line later.
+    paths = nine_paths(mem, rd, {lab['n9_next'], lab['n9_ok']})
+    loop = [c for pc, c, k in paths if k == 'wsync']
+    assert all(pc == top for pc, c, k in paths if k == 'wsync'), 'a path reaches another WSYNC'
+    worst = RESUME + (max(loop) - 4) + 9 + 3          # first cycle of the read on 105, +9 refresh
+    deadline = LINE + 103
+    assert worst <= deadline, f'9-bit loop too slow: write on {worst - LINE} of the next line'
+    # 3. the window: VCOUNT 4 is lines 8-9; allowing it to be seen from line 7, n9_align's write
+    #    lands on that line or the next (its path is short), and the first read comes on the line
+    #    after n9_align's wait ends: first read on lines 8 to 11, last one NINE_N - 1 lines later.
+    ap = nine_paths(mem, lab['n9_frame'] + 7, set())  # after LDA VCOUNT; CMP #4; BNE (not taken)
+    assert len(ap) == 1 and ap[0][0] == lab['n9_align'] and ap[0][1] + 9 < LINE
+    first_lo, first_hi = 8, 11
+    last = first_hi + n_reads - 1
+    assert last < VBLANK_FROM, f'9-bit reads reach line {last}'
+    # 4. coverage: on lines first_hi .. first_lo + NINE_N - 1 a read is certain in every frame, the
+    #    frames are consecutive (the next VCOUNT 4 is in the next frame), and the poly moves 114
+    #    clocks a line, so a run of 5 reads from line j starts at phase (j * 114) mod 511 (plus a
+    #    constant). Every phase must start a run in some frame, on NTSC and on PAL.
+    cover = {}
+    for name, lines in LINES.items():
+        starts = set(); need = None
+        for f in range(frames):
+            starts |= {(lines * f + j) % 511 for j in range(first_hi, first_lo + n_reads - 5 + 1)}
+            if need is None and len(starts) == 511: need = f + 1
+        assert need is not None, f'9-bit check: {frames} frames do not cover every phase on {name}'
+        cover[name] = need
+    return (f'9-bit check: read on cycle 107-108 of each line; slowest loop path writes WSYNC on '
+            f'cycle {worst - LINE} of the next line (deadline 103, all 9 refresh cycles counted); '
+            f'reads on lines {first_lo}-{last} at most ({n_reads} a frame); every phase covered after '
+            + ', '.join(f'{v} frames {k}' for k, v in cover.items()) + f' ({frames} run)')
+
 # ---------------------------------------------------------------- check against the assembled bytes
 OPS = {   # opcode: (mnemonic, length, bus cycles)
     0x8D: ('STA abs', 3, 'RRRW'), 0xA9: ('LDA #', 2, 'RR'), 0xAD: ('LDA abs', 3, 'RRRR'),
@@ -323,6 +410,8 @@ def check(binpath, labpath, mdpath=None):
         bad += not ok
         steals = [t % LINE for t in range(r['w0'], r['r3'] + 1) if t % LINE in STEALS] if r else []
         bzrows.append((c3, [x + 3 for x in b], r, got, ok, len(steals), listing))
+    nine = nine_proof(mem0, lab)
+    print(nine)
     print(f'sweep: {nsw - sum(1 for x in rows if not x[-1])} of {nsw} clocks on target; '
           f'Battlezone mode: ' + ', '.join(f'{c}: {"ok" if ok else "FAIL"} {got}' for c, _, _, got, ok, _, _ in bzrows))
     if mdpath:
@@ -347,6 +436,8 @@ def check(binpath, labpath, mdpath=None):
             o = '' if opnd is None else (f' ${opnd:04X}' if name.endswith('abs') else f' ${opnd:02X}')
             w.append(f'${pc:04X}  {name}{o}')
         w.append('```\n')
+        w.append('## 9-bit check\n')
+        w.append(nine[0].upper() + nine[1:] + '.\n')
         w.append('## Sweep\n')
         w.append('| Clock | Delay P | Delay G | Delay K | w0 | w7 | read | Refresh cycles between w7 and read | OK |')
         w.append('|---|---|---|---|---|---|---|---|---|')
