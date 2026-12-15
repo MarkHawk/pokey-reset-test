@@ -10,15 +10,17 @@ In 1980, Battlezone arcade cabinets now and then showed impossible scores in the
 programmers said they could never recreate it in testing. Going through the game's code, I found a
 race at game start that can write a stray value into the top of the score, but only if the POKEY
 chip returns particular random numbers just after the game resets it. Emulators don't model that,
-and I haven't found it measured anywhere I've looked.
+and I have not found it measured in the sources I checked.
 
 Your 400, 800, XL or XE has the same POKEY, running in step with the CPU, so it can answer the
 question. **The Battlezone Bug Hunt** repeats the game's reset thousands of times, reads the chip
-clock by clock, and shows a verdict in about 30 seconds: INNOCENT, RARE, or MATCH (siren, explosion
-and a burst of the 1812 Overture). Every result helps, including
-"innocent". Needs 32K; PAL or NTSC; writes nothing.
+clock by clock, and shows a verdict in about 30 seconds: INNOCENT, OTHER BEHAVIOUR, MAME-LIKE BEHAVIOUR, or
+MATCH (siren, explosion and a burst of the 1812 Overture). Every result helps, including "innocent".
+Needs 32K; PAL or NTSC; writes nothing.
 
-Download (XEX and ATR, with source): https://github.com/MarkHawk/pokey-reset-test/releases
+Altirra shows MATCH, which is not hardware evidence; only a real Atari counts.
+
+Download v1.1.1 (XEX and ATR, with source): https://github.com/MarkHawk/pokey-reset-test/releases/tag/v1.1.1
 
 To reply, just post a photo of the verdict screen (it shows the result code and your machine),
 plus your machine model. If you ran the optional Deep Scan, add a photo of its results screen too.
