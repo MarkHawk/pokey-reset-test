@@ -1323,7 +1323,7 @@ timing_check:
 ; check does not depend on how WSYNC behaves there (MAME 0.285 does not release WSYNC on lines
 ; 248 and later). Over NINE_FRAMES consecutive frames those reads cover every phase on NTSC
 ; (262 lines) and PAL (312 lines): tools/timing.py check proves the timing and the coverage.
-; nine: 1 OK, 2 FAIL.
+; nine: 1 OK, 2 NOT SEEN (information only: the verdict does not use it).
 NINE_N      = 224               ; reads per frame
 NINE_FRAMES = 12
 nine_check:
@@ -2185,7 +2185,7 @@ ahi:    .res 1
 tcheck: .res 1                  ; 0 not possible, 1 OK, 2 SPLIT
 tgrp:   .res 1
 toff:   .res 1
-nine:   .res 1                  ; 9-bit check: 1 OK, 2 FAIL
+nine:   .res 1                  ; 9-bit check: 1 OK, 2 NOT SEEN (information only)
 n9m:    .res 1                  ; 9-bit check: pattern bytes matched so far
 n9c:    .res 1                  ; frames left
 n9k:    .res 1                  ; reads left in this frame

@@ -801,7 +801,8 @@ put_tcheck:
 @v:     STR ": VERDICT STANDS"
         rts
 
-; "9-BIT CHECK: OK (00 DF EE 16 B9 SEEN)" at ptr
+; "9-BIT CHECK: OK (00 DF EE 16 B9 SEEN)" at ptr. Information only: it never changes the verdict
+; (the pattern is from the Altirra manual, which does not say it was checked on hardware)
 put_nine:
         STR "9-BIT CHECK: "
         lda nine
@@ -809,7 +810,7 @@ put_nine:
         bne @f
         STR "OK (00 DF EE 16 B9 SEEN)"
         rts
-@f:     STR "FAIL (NO 00 DF EE 16 B9)"
+@f:     STR "NOT SEEN (00 DF EE 16 B9)"
         rts
 
 ; the headline and colours of the verdict (the same on the combined screen)
@@ -924,8 +925,8 @@ combined_screen:
         jsr put_code_rows
         PRINT 5, 0, "PHOTOGRAPH THIS SCREEN TOO, POST IT AT"
         PRINT 6, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
-        PRINT 7, 32, VERSION        ; release, for photos (the checks end by column 25)
-        SETPTR 7, 0                 ; "TIMING: OK  9-BIT: OK"; "-" when the timing check is not possible
+        PRINT 7, 32, VERSION        ; release, for photos (the checks end by column 29)
+        SETPTR 7, 0                 ; "TIMING: OK  9-BIT: OK" (or NOT SEEN); "-" when the timing check is not possible
         STR "TIMING: "
         ldx tcheck
         bne @t1
@@ -943,7 +944,7 @@ combined_screen:
         bne @t4
         STR "OK"
         jmp @t5
-@t4:    STR "FAIL"
+@t4:    STR "NOT SEEN"
 @t5:    lda #$06
         sta rowlum + 7
         PRINT 10, 0, "START: DEEP SCAN AGAIN  OPTION: TUNE"

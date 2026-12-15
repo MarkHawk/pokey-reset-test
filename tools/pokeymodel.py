@@ -328,7 +328,7 @@ def sweep(path, machine=()):
         m = [x.upper() for x in machine]
         f['pal'] = 1 if 'PAL' in m else 0
         f['xl'] = 0 if '800' in m or '400' in m or '400/800' in m else 1
-        f['nine'] = 2 if '9FAIL' in m else 1   # the 9-bit check is not in the sweep data
+        f['nine'] = 2 if '9FAIL' in m or '9NOTSEEN' in m else 1   # the 9-bit check is not in the sweep data
         print('  best offset by refresh group (first-last clock: offset, matches): ' + ', '.join(
             f'{a}-{b}: {d:+d} {mm}/{n}' for a, b, d, mm, n in group_offsets(main)))
         tg = (f'; first split at clock {groups()[f["tgrp"]][0]}, ' +
@@ -469,7 +469,7 @@ CODE4_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 
 TCHECK = {0: 'not possible (no fixed offset to check)', 1: 'OK (one offset fits all 19 refresh groups)',
           2: 'SPLIT (a refresh group fits another offset: points to the program\'s timing, not the chip; the verdict stands)',
           3: '?'}
-NINE = {0: 'not run', 1: 'OK (00 DF EE 16 B9 seen)', 2: 'FAIL (00 DF EE 16 B9 not seen)', 3: '?'}
+NINE = {0: 'not run', 1: 'OK (00 DF EE 16 B9 seen)', 2: 'NOT SEEN (00 DF EE 16 B9; information only)', 3: '?'}
 DEEP_TRIALS = 1 << 20
 
 def code_check(data, nbits):
