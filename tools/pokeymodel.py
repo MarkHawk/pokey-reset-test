@@ -322,7 +322,8 @@ def sweep(path, machine=()):
         f['nine'] = 2 if '9FAIL' in m else 1          # the 9-bit check is not in the sweep data
         print('  best offset by refresh group (first-last clock: offset, matches): ' + ', '.join(
             f'{a}-{b}: {d:+d} {mm}/{n}' for a, b, d, mm, n in group_offsets(main)))
-        tg = f'; first split at clock {groups()[f["tgrp"]][0]}' if f['tcheck'] == 2 else ''
+        tg = (f'; first split at clock {groups()[f["tgrp"]][0]}, ' +
+              (f'best offset {f["toff"]:+d}' if f['toff'] is not None else 'no fit')) if f['tcheck'] == 2 else ''
         print(f'  timing check: {TCHECK[f["tcheck"]]}{tg}')
         print(f'  behaviour name: {behaviour_name(f)}')
         c = code_encode(f)
@@ -432,7 +433,7 @@ CODE3_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 
 CODE4_FIELDS = [('version', 2), ('class', 3), ('param', 17), ('pal', 1), ('xl', 1), ('danger', 2),
                 ('crcv12', 12), ('tcheck', 2), ('nine', 2), ('complete', 1), ('trialsk', 10), ('n88', 15)]
 TCHECK = {0: 'not possible (no fixed offset to check)', 1: 'OK (one offset fits all 19 refresh groups)',
-          2: 'SPLIT (a refresh group fits another offset: points to the program\'s timing, not the chip)',
+          2: 'SPLIT (a refresh group fits another offset: points to the program\'s timing, not the chip; the verdict stands)',
           3: '?'}
 NINE = {0: 'not run', 1: 'OK (00 DF EE 16 B9 seen)', 2: 'FAIL (00 DF EE 16 B9 not seen)', 3: '?'}
 DEEP_TRIALS = 1 << 20
