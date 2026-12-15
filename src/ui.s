@@ -752,21 +752,24 @@ verdict_screen:
         sta rowlum + 10
         jmp vs_open
 
-; "TIMING CHECK: OK (19 REFRESH GROUPS)" at ptr. SPLIT gives the first clock of the group and
-; the offset that fits it best (at most 40 characters: "..., NO FIT" when no offset from -16
-; to +16 fits more than half the group's clocks)
+; "TIMING CHECK: OK (19 REFRESH GROUPS)" at ptr. SPLIT names the first clock of the group and the
+; offset that fits it best, and says the verdict stands: the check is about the program's own
+; timing, not the chip. At most 40 characters: "TIMING SPLIT 226, NO FIT: VERDICT STANDS"
+; when no offset from -16 to +16 fits more than half the group's clocks.
 .assert NGRP = 19, error, "put_tcheck says 19 refresh groups"
 put_tcheck:
-        STR "TIMING CHECK: "
         lda tcheck
+        cmp #2
+        beq @2
+        pha
+        STR "TIMING CHECK: "
+        pla
         bne @1
         STR "NOT POSSIBLE (NO OFFSET)"
         rts
-@1:     cmp #1
-        bne @2
-        STR "OK (19 REFRESH GROUPS)"
+@1:     STR "OK (19 REFRESH GROUPS)"
         rts
-@2:     STR "SPLIT AT CLOCK "
+@2:     STR "TIMING SPLIT "
         lda #SW_FIRST
         sta num
         lda #0
@@ -789,12 +792,14 @@ put_tcheck:
         cmp #$80
         bne @o
         STR ", NO FIT"
-        rts
+        jmp @v
 @o:     STR " ("
         lda toff
         jsr putsd
         lda #')'
-        jmp putc
+        jsr putc
+@v:     STR ": VERDICT STANDS"
+        rts
 
 ; "9-BIT CHECK: OK (00 DF EE 16 B9 SEEN)" at ptr
 put_nine:
