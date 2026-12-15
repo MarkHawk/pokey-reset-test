@@ -412,7 +412,7 @@ title:
         PRINT 8, 2, "THE SCAN STARTS IN 5 SECONDS"
         PRINT 9, 2, "(OR PRESS START). HANDS OFF DURING"
         PRINT 10, 2, "THE SCAN: SILENCE IS NORMAL."
-        PRINT 11, 2, "POKEY RESET TEST V1.1"
+        PRINT 11, 2, "POKEY RESET TEST V1.1.1"
         lda #$0E
         sta rowlum + 8
         lda #$06
@@ -721,6 +721,7 @@ verdict_screen:
         PRINT 1, 0, "EVERY CHIP TESTED NARROWS THE SEARCH."
 @c:     lda #3
         jsr put_code_rows
+        PRINT 11, 34, "V1.1.1"      ; release, for photos (row 11 text ends by column 26)
         PRINT 6, 0, "PHOTOGRAPH THIS SCREEN FIRST, POST IT AT"
         PRINT 7, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
         lda #$0E
@@ -860,6 +861,7 @@ combined_screen:
         jsr put_code_rows
         PRINT 5, 0, "PHOTOGRAPH THIS SCREEN TOO, POST IT AT"
         PRINT 6, 0, "GITHUB.COM/MARKHAWK/POKEY-RESET-TEST"
+        PRINT 7, 34, "V1.1.1"       ; release, for photos (row 7 is otherwise empty)
         PRINT 10, 0, "START: DEEP SCAN AGAIN  OPTION: TUNE"
         PRINT 11, 0, "SELECT: RAW DATA AND DEEP SCAN PAGES"
         lda #$0E
