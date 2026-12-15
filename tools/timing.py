@@ -143,6 +143,26 @@ def solve_bz(c3):
             return (dp, dg, *ds), run(bz_cycles(dp, dg, *ds))
     raise SystemExit(f'no timing for Battlezone reads ending {c3}')
 
+def refresh_steals(w, r):
+    """Refresh cycles strictly between the write cycle w and the read cycle r."""
+    return sum(1 for t in range(w + 1, r) if t % LINE in STEALS)
+
+def group_runs(groups):
+    """[(group, run length), ...] for the sweep's per-clock groups; every group in one run, in
+    order 0, 1, 2, ... (the run-length table on the Atari assumes this)."""
+    runs = []
+    for g in groups:
+        if runs and runs[-1][0] == g:
+            runs[-1][1] += 1
+        else:
+            runs.append([g, 1])
+    assert [g for g, _ in runs] == list(range(len(runs))), f'refresh groups not in runs: {runs}'
+    return [tuple(x) for x in runs]
+
+def sweep_groups():
+    """Refresh group of each sweep clock, from the cycle model (as gen writes it)."""
+    return [refresh_steals(x[3]['w7'], x[3]['r']) for x in (solve_sweep(k) for k in SWEEP)]
+
 # ---------------------------------------------------------------- TEMP1 (ROBCHK), from the sine function
 def sin16(a):
     """16-bit sine of a 256-step angle, floor(32768 sin), quarter-wave mirrored, top clamped.
@@ -175,6 +195,13 @@ def gen(path):
         lines.append(f'{name}:')
         for i in range(0, len(vals), 16):
             lines.append('        .byte ' + ','.join(f'{v}' for v in vals[i:i + 16]))
+    # refresh groups (method from branch v1.1-preview, 8a7e85c): each clock's group is the number
+    # of refresh cycles between the SKCTL=7 write and the read. Written as run lengths to save
+    # space, so every group must be one run of clocks; check() compares them with the trace.
+    groups = [refresh_steals(x[3]['w7'], x[3]['r']) for x in sw]
+    runs = group_runs(groups)
+    lines.append(f'NGRP = {len(runs)}')
+    lines.append('grp_len: .byte ' + ','.join(str(n) for _, n in runs) + ',0')
     lines.append(f'SW_FIRST = {SWEEP.start}')
     lines.append(f'SW_COUNT = {len(SWEEP)}')
     for c3 in (219, 221):
@@ -259,6 +286,13 @@ def check(binpath, labpath, mdpath=None):
     mem0 = load_xex(binpath); lab = load_labels(labpath)
     rows, bad = [], 0
     nsw = len(SWEEP)
+    glen = []
+    a = lab['grp_len']
+    while mem0[a]:
+        glen.append(mem0[a]); a += 1
+    grp = [g for g, n in enumerate(glen) for _ in range(n)]
+    if len(grp) != nsw:
+        raise SystemExit(f'grp_len covers {len(grp)} clocks, the sweep has {nsw}')
     for i, k in enumerate(SWEEP):
         mem = bytearray(mem0)
         bp, bg, bk = (mem[lab['sw_back_p'] + i], mem[lab['sw_back_g'] + i], mem[lab['sw_back_k'] + i])
@@ -269,7 +303,11 @@ def check(binpath, labpath, mdpath=None):
         r = run(cyc)
         ok = r is not None and r['w1'] - r['w0'] == GAP and r['r1'] - r['w1'] == k
         bad += not ok
-        steals = sum(1 for t in range(r['w1'] + 1, r['r1']) if t % LINE in STEALS) if r else None
+        steals = refresh_steals(r['w1'], r['r1']) if r else None
+        if steals != grp[i]:
+            ok = False
+            print(f'clock {k}: {steals} refresh cycles in the trace, grp_len says group {grp[i]}')
+            bad += 1
         rows.append((k, bp + 3, bg + 3, bk + 3, r and r['w0'] % LINE, r and r['w1'] % LINE,
                      r and r['r1'] % LINE, steals, ok))
     bzrows = []
