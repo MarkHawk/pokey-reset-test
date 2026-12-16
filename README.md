@@ -8,10 +8,12 @@ measures RANDOM after the chip leaves INIT.
 
 In 1980, Atari's Battlezone arcade machines sometimes showed impossible scores in the millions.
 Even Atari could never reproduce it. An investigation of the game code found a race in its
-start-up code that can cause it, but only if one chip, the POKEY sound chip, behaves in a
-particular way. Your Atari 400, 800, XL or XE has the same chip. This program asks your POKEY
-the question in about 30 seconds, tells you the answer on screen, and gives you a short code to
-post. **Every result helps, "innocent" ones included.**
+start-up code that can cause it, but only if the POKEY sound chip behaves in a particular way
+just after a reset. Your Atari 400, 800, XL or XE has the same chip, reset the same way. This
+program asks your POKEY the question in about 30 seconds, tells you the answer on screen, and
+gives you a short code to post. **One good result from a real Atari settles the question for
+every machine; further results check it and catch faulty chips. Every result helps, "innocent"
+ones included.**
 
 <img src="media/title.png" width="504" alt="MAME: the title screen, THE BATTLEZONE BUG HUNT, a wireframe tank, hills and a radar">
 
@@ -49,9 +51,9 @@ on them are not real results. Every result screen shows the release, **V1.2**, a
 
 | | |
 |---|---|
-| <img src="media/verdict-innocent.png" width="400" alt="Example build: YOUR POKEY IS INNOCENT, on green"> | **YOUR POKEY IS INNOCENT** (green). Your chip behaves the normal way, so on a Battlezone board it could not cause the bug. That is a useful result: please post it. (Example build.) |
-| <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). On a Battlezone board this chip could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build. There is also [a short video with sound](media/match-example.mp4), recorded in MAME from the MATCH example build, which says EXAMPLE BUILD on screen.) |
-| <img src="media/verdict-rare.png" width="400" alt="Example: OTHER BEHAVIOUR, PLEASE POST IT!, on amber"> | **OTHER BEHAVIOUR. PLEASE POST IT!** (amber). Your chip does something we haven't seen yet. It doesn't match the trait, but it shows other possible POKEY behaviour. Please post it. (Example build; this one also shows the deep-scan request.) |
+| <img src="media/verdict-innocent.png" width="400" alt="Example build: YOUR POKEY IS INNOCENT, on green"> | **YOUR POKEY IS INNOCENT** (green). Your chip leaves its reset at an offset that can't give the bad value. Since the reset is the same on every working chip, a Battlezone's POKEY couldn't either. That is a useful result: please post it. (Example build.) |
+| <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). Since the reset is the same on every working chip, every Battlezone could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build. There is also [a short video with sound](media/match-example.mp4), recorded in MAME from the MATCH example build, which says EXAMPLE BUILD on screen.) |
+| <img src="media/verdict-rare.png" width="400" alt="Example: OTHER BEHAVIOUR, PLEASE POST IT!, on amber"> | **OTHER BEHAVIOUR. PLEASE POST IT!** (amber). A working POKEY isn't expected to do this after a complete reset, so it may point to a faulty chip or marginal timing in your machine. Please post it. (Example build; this one also shows the deep-scan request.) |
 | <img src="media/verdict-emulator.png" width="400" alt="MAME-LIKE BEHAVIOUR, as MAME 0.285 shows it"> | **MAME-LIKE BEHAVIOUR.** RANDOM holds its value between updates, as MAME's POKEY does. That is not proof of emulation, but a real chip is not expected to do it, and the test can't see what the chip does on leaving INIT through it. Emulator authors: the code is there for you to compare. (MAME: a real result, from MAME 0.285.) |
 
 **In Altirra?** v1.1 showed MATCH (behaviour ALTIRRA-LIKE +7) in Altirra 4.40, PAL XL/XE, because
@@ -105,9 +107,10 @@ Every verdict screen shows:
 **What to photograph:** the whole verdict screen, as before. The two check lines are on it.
 
 If your chip gave different values from one trial to the next near the clocks that matter
-(clocks 90 to 100 or 215 to 225), or the verdict is OTHER BEHAVIOUR, the screen also says **CHIP
-WOBBLES: START RUNS THE DEEP SCAN**. Then the deep scan really
-helps: it shows how often the wobble lands on each value. Otherwise the deep scan is an optional
+(clocks 90 to 100 or 215 to 225), or the verdict is OTHER BEHAVIOUR, the screen also says
+**WOBBLES (FAULT?): START RUNS DEEP SCAN**. A working chip gives the same values every time, so
+a wobble points to a faulty chip or marginal timing. Then the deep scan really helps: it shows
+how often the wobble lands on each value. Otherwise the deep scan is an optional
 extra.
 
 The console keys on the verdict screen (other keys do nothing):
@@ -132,8 +135,9 @@ data, the deep scan totals and the counts **minute by minute**, so any drift as 
 shows. (MAME: this picture is from MAME 0.285, where the verdict is MAME-LIKE BEHAVIOUR.)
 
 **If you're willing to run the deep scan,** please run it twice: once from cold (straight after
-switching on), and once after the machine has been on for 30 minutes. A chip's timing can shift a
-little as it warms up, and this is the way to see it.
+switching on), and once after the machine has been on for 30 minutes. A working chip should give
+the same result cold and warm; a change points to marginal timing in that machine, and this is
+the way to see it.
 
 ## How to send your result
 
@@ -148,8 +152,9 @@ results screen.** Then, whichever is easiest for you:
 
 Your machine model and PAL or NTSC help. The markings on the POKEY chip (a 40-pin chip, usually
 C012294) help too, but **only if your case is already open**: please don't open your machine just
-for this. If you run it twice (RESET runs everything again) and the code changes, please say so:
-that is interesting too.
+for this. If you run it twice (RESET runs everything again) and the code changes, please say so: a
+working chip should give the same code every time, so a change points to a fault or marginal
+timing.
 
 ## Hall of POKEYs
 
@@ -184,6 +189,10 @@ investigation in [battlezone-score-bug](https://github.com/MarkHawk/battlezone-s
 a stray write can land in the top byte of the score. Whether a real chip ever returns those values
 depends on exactly what its random-number generator does on the clocks just after leaving INIT.
 Emulators don't reproduce that, and we have not found it measured in the sources we checked.
+Avery Lee, the author of Altirra, has explained that INIT clears the generators one bit per
+cycle, so 17 cycles reset them fully, and Battlezone holds INIT for 56. So every working chip
+gives the same sequence after the reset, every time it is switched on; what is not known is the
+exact clock offset. One good result from a real Atari therefore settles it for the design.
 
 On an Atari computer POKEY runs from the same clock as the 6502, so the program can repeat
 Battlezone's SKCTL sequence exactly. The **sweep** reads RANDOM 64 times at every clock from 20 to
@@ -206,6 +215,10 @@ The rules are the same in the program and in `tools/pokeymodel.py`:
 3. Otherwise, if 121 or more clocks vary between trials: `FREE-RUNNING, NO RESET` (leaving INIT
    does not restart the generator).
 4. Otherwise a search of all 131,071 start states: `OTHER START STATE n`, or `OTHER: SEE RAW DATA`.
+
+After a complete reset a working chip should fit one fixed offset. `EDGE`, `FREE-RUNNING` and
+`OTHER START STATE` are not expected from it; they are kept to catch a faulty chip or marginal
+timing in a particular machine.
 
 **Danger** comes from the sweep's own values at clock 96 (the angle read) and clock 221 (the
 halving read). TEMP1 is $88 when the angle read's low four bits are 3 and the halving read's bit 0

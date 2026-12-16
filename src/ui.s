@@ -408,7 +408,7 @@ title:
         PRINT 2, 2, "POINT SCORES. EVEN ATARI COULD NEVER"
         PRINT 3, 2, "REPRODUCE IT."
         PRINT 5, 2, "YOUR ATARI HAS THE SAME POKEY CHIP."
-        PRINT 6, 2, "LET'S FIND OUT IF IT'S THE CULPRIT."
+        PRINT 6, 2, "ONE GOOD RESULT SETTLES IT FOR ALL."
         PRINT 8, 2, "THE SCAN STARTS IN 5 SECONDS"
         PRINT 9, 2, "(OR PRESS START). HANDS OFF DURING"
         PRINT 10, 2, "THE SCAN: SILENCE IS NORMAL."
@@ -705,9 +705,9 @@ verdict_screen:
 @n1:    cmp #V_RARE
         beq *+5
         jmp @n2
-        PRINT 0, 0, "WE HAVEN'T SEEN THIS ONE. IT DOESN'T"
-        PRINT 1, 0, "MATCH BATTLEZONE'S TRAIT, BUT IT SHOWS"
-        PRINT 2, 0, "OTHER POSSIBLE POKEY BEHAVIOUR."
+        PRINT 0, 0, "A WORKING POKEY SHOULDN'T DO THIS. IT"
+        PRINT 1, 0, "MAY POINT TO A FAULTY CHIP OR TO"
+        PRINT 2, 0, "MARGINAL TIMING. PLEASE POST IT."
         jmp @c
 @n2:    cmp #V_EMU
         beq *+5
@@ -717,7 +717,7 @@ verdict_screen:
         PRINT 2, 0, "UPDATES. REAL HARDWARE COUNTS."
         jmp @c
 @n3:    PRINT 0, 0, "THANK YOU! THIS RESULT STILL MATTERS:"
-        PRINT 1, 0, "EVERY CHIP TESTED NARROWS THE SEARCH."
+        PRINT 1, 0, "ONE GOOD RESULT SETTLES THE DESIGN."
 @c:     lda #3
         jsr put_code_rows
         PRINT 11, 32, VERSION       ; release, for photos (row 11 text ends by column 29)
@@ -746,7 +746,7 @@ verdict_screen:
         PRINT 10, 0, "START: DEEP SCAN (15 MIN)  OPTION: TUNE"
         PRINT 11, 0, "SELECT: RAW DATA"
         jmp vs_open
-@wb:    PRINT 10, 0, "CHIP WOBBLES: START RUNS THE DEEP SCAN"
+@wb:    PRINT 10, 0, "WOBBLES (FAULT?): START RUNS DEEP SCAN"
         PRINT 11, 0, "SELECT: RAW DATA  OPTION: TUNE"
         lda #$0E
         sta rowlum + 10
