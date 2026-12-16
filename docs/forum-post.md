@@ -9,11 +9,11 @@ Draft only: link to the GitHub release, no attachments.
 In 1980, Battlezone arcade cabinets now and then showed impossible scores in the millions. Atari's
 programmers said they could never recreate it in testing. Going through the game's code, I found a
 race at game start that can write a stray value into the top of the score, but only if the POKEY
-chip returns particular random numbers just after the game resets it. Emulators don't model that,
+chip returns particular random numbers just after the game takes it out of INIT. Emulators don't model that,
 and I have not found it measured in the sources I checked.
 
 Your 400, 800, XL or XE has the same POKEY, running in step with the CPU, so it can answer the
-question. **The Battlezone Bug Hunt** repeats the game's reset thousands of times, reads the chip
+question. **The Battlezone Bug Hunt** repeats the game's SKCTL sequence (INIT, then release) thousands of times, reads the chip
 clock by clock, and shows a verdict in about 30 seconds: INNOCENT, OTHER BEHAVIOUR, MAME-LIKE BEHAVIOUR, or
 MATCH (siren, explosion and a burst of the 1812 Overture). Every result helps, including "innocent".
 Needs 32K; PAL or NTSC; writes nothing.

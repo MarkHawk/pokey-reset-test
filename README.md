@@ -2,6 +2,10 @@
 
 **Current version: v1.2. Checked in MAME 0.285; real-hardware results wanted.**
 
+**About the name.** POKEY has no true reset. "Reset" in this project's name means the SKCTL
+sequence Battlezone uses: SKCTL = 0 puts POKEY into INIT, and SKCTL = 7 releases it. The test
+measures RANDOM after the chip leaves INIT.
+
 In 1980, Atari's Battlezone arcade machines sometimes showed impossible scores in the millions.
 Even Atari could never reproduce it. An investigation of the game code found a race in its
 start-up code that can cause it, but only if one chip, the POKEY sound chip, behaves in a
@@ -26,7 +30,7 @@ post. **Every result helps, "innocent" ones included.**
    - **DOS:** binary-load `pokeyreset.xex` (DOS 2.5: option L).
 3. **Wait for the verdict, then photograph it.** The title stays up for 5 seconds (press START
    to skip it). Then the scan takes about 15 seconds. It ignores every key, so you can't spoil
-   it, and the silence is normal: the test resets the sound chip thousands of times, so it can't
+   it, and the silence is normal: the test puts the sound chip into INIT and releases it thousands of times, so it can't
    play anything until it's done. At the end the screen goes blank for about a fifth of a second
    while the 9-bit check runs. When the verdict appears, **take a photo of the screen** before
    pressing anything.
@@ -48,10 +52,10 @@ on them are not real results. Every result screen shows the release, **V1.2**, a
 | <img src="media/verdict-innocent.png" width="400" alt="Example build: YOUR POKEY IS INNOCENT, on green"> | **YOUR POKEY IS INNOCENT** (green). Your chip behaves the normal way, so on a Battlezone board it could not cause the bug. That is a useful result: please post it. (Example build.) |
 | <img src="media/verdict-match.png" width="400" alt="Example: !!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT"> | **!!! MATCH !!! PATTERN FITS THE BATTLEZONE TRAIT** (flashing red and green, siren, explosion and a stretch of the 1812 Overture). On a Battlezone board this chip could corrupt the score at game start. Your Atari is fine: this only matters to Battlezone. Please photograph the screen and post it! (Example build. There is also [a short video with sound](media/match-example.mp4), recorded in MAME from the MATCH example build, which says EXAMPLE BUILD on screen.) |
 | <img src="media/verdict-rare.png" width="400" alt="Example: OTHER BEHAVIOUR, PLEASE POST IT!, on amber"> | **OTHER BEHAVIOUR. PLEASE POST IT!** (amber). Your chip does something we haven't seen yet. It doesn't match the trait, but it shows other possible POKEY behaviour. Please post it. (Example build; this one also shows the deep-scan request.) |
-| <img src="media/verdict-emulator.png" width="400" alt="MAME-LIKE BEHAVIOUR, as MAME 0.285 shows it"> | **MAME-LIKE BEHAVIOUR.** RANDOM holds its value between updates, as MAME's POKEY does. That is not proof of emulation, but a real chip is not expected to do it, and the test can't see the reset behaviour through it. Emulator authors: the code is there for you to compare. (MAME: a real result, from MAME 0.285.) |
+| <img src="media/verdict-emulator.png" width="400" alt="MAME-LIKE BEHAVIOUR, as MAME 0.285 shows it"> | **MAME-LIKE BEHAVIOUR.** RANDOM holds its value between updates, as MAME's POKEY does. That is not proof of emulation, but a real chip is not expected to do it, and the test can't see what the chip does on leaving INIT through it. Emulator authors: the code is there for you to compare. (MAME: a real result, from MAME 0.285.) |
 
 **In Altirra?** v1.1 showed MATCH (behaviour ALTIRRA-LIKE +7) in Altirra 4.40, PAL XL/XE, because
-of how Altirra models POKEY after a reset. That is not hardware evidence: only real hardware counts.
+of how Altirra models POKEY after leaving INIT. That is not hardware evidence: only real hardware counts.
 v1.2 has not been run in Altirra yet; if you run it there, results are welcome. See the write-up's
 [Altirra note](https://github.com/MarkHawk/battlezone-score-bug/blob/main/docs/altirra-check.md).
 
@@ -74,8 +78,8 @@ Every verdict screen shows:
 **The two check lines.** Neither changes the verdict. The 9-bit line is information only.
 
 - `TIMING CHECK: OK (19 REFRESH GROUPS)`. The scan's clocks fall into 19 groups, by how many
-  memory-refresh cycles ANTIC steals between the reset and the read. If the program's timing is
-  right and your chip resets to one fixed offset, the same offset fits every group, and it does.
+  memory-refresh cycles ANTIC steals between leaving INIT and the read. If the program's timing is
+  right and your chip leaves INIT at one fixed offset, the same offset fits every group, and it does.
 - `TIMING SPLIT 80 (+3): VERDICT STANDS`. One group (here the one starting at clock 80) fits
   another offset (+3) better than the result's own. That points to the program's timing in that
   group, not to your chip, and **the verdict still stands**. Please post it: it tells us where the
@@ -171,18 +175,19 @@ result would mean nothing.
 
 ### What it measures
 
-Battlezone resets POKEY at the start of every game by writing 0 and then 7 to its SKCTL register.
+At the start of every game Battlezone writes 0 to POKEY's SKCTL register, which puts the chip into
+INIT, and then 7, which releases it.
 It then reads POKEY's random-number register (RANDOM) three times, 42, 96 and 219 or 221 machine
 clocks after the second write, and works out a value called TEMP1 from two of the reads. The
 investigation in [battlezone-score-bug](https://github.com/MarkHawk/battlezone-score-bug)
 (published at the same time as this) found a race in the start-up code: if TEMP1 comes out as $88,
 a stray write can land in the top byte of the score. Whether a real chip ever returns those values
-depends on exactly what its random-number generator does on the clocks just after the reset.
+depends on exactly what its random-number generator does on the clocks just after leaving INIT.
 Emulators don't reproduce that, and we have not found it measured in the sources we checked.
 
 On an Atari computer POKEY runs from the same clock as the 6502, so the program can repeat
-Battlezone's reset sequence exactly. The **sweep** reads RANDOM 64 times at every clock from 20 to
-260 after the reset: 15,424 trials. After a reset, POKEY's 17-bit generator runs a fixed sequence,
+Battlezone's SKCTL sequence exactly. The **sweep** reads RANDOM 64 times at every clock from 20 to
+260 after leaving INIT: 15,424 trials. After leaving INIT, POKEY's 17-bit generator runs a fixed sequence,
 so lining the readings up with that sequence shows how this chip behaves.
 
 ### How the verdict is decided
@@ -190,16 +195,16 @@ so lining the readings up with that sequence shows how this chip behaves.
 The rules are the same in the program and in `tools/pokeymodel.py`:
 
 1. **Fit**: the offset d (−16 to +16 clocks) at which the most clocks match the generator's
-   sequence from the reset state. If at least 229 of 241 match (95%), the chip resets the
-   generator, d clocks early or late: `OFFSET 0`, or `OFFSET d CLOCKS` (shown as `OFFSET -2` and
+   sequence from its state on leaving INIT. If at least 229 of 241 match (95%), the chip starts the
+   generator from that state on leaving INIT, d clocks early or late: `OFFSET 0`, or `OFFSET d CLOCKS` (shown as `OFFSET -2` and
    `ALTIRRA-LIKE +7` for those two offsets). If some readings
    also take the value from one clock later or earlier, it is `EDGE a/b CLOCKS`.
 2. Otherwise, if there are 40 or fewer distinct values in 241 clocks: `MAME-LIKE` (RANDOM held
    between updates). A real
    chip gives a new value on almost every clock: over 100 distinct values in this range at any
    alignment.
-3. Otherwise, if 121 or more clocks vary between trials: `FREE-RUNNING, NO RESET` (the reset
-   does not reset the generator).
+3. Otherwise, if 121 or more clocks vary between trials: `FREE-RUNNING, NO RESET` (leaving INIT
+   does not restart the generator).
 4. Otherwise a search of all 131,071 start states: `OTHER START STATE n`, or `OTHER: SEE RAW DATA`.
 
 **Danger** comes from the sweep's own values at clock 96 (the angle read) and clock 221 (the
@@ -316,10 +321,10 @@ does not rely on it: it reads only on lines 8 to 234 of each frame. With that, M
 because MAME-LIKE has no fixed offset.
 
 **Altirra** emulates POKEY clock by clock, and its manual says the generator "begins counting
-immediately" when SKCTL leaves the reset state. So in Altirra we expected a steady sweep that fits
-the reset sequence at one fixed offset. In Altirra 4.40 (PAL XL/XE) v1.1 showed **MATCH**, behaviour
+immediately" when SKCTL leaves INIT. So in Altirra we expected a steady sweep that fits
+the sequence from INIT at one fixed offset. In Altirra 4.40 (PAL XL/XE) v1.1 showed **MATCH**, behaviour
 `ALTIRRA-LIKE +7`, with 0 of 241 clocks varied: offset +7 is one that gives TEMP1=$88. That is how
-Altirra models POKEY after a reset, not hardware evidence. v1.2 measures the same way but has not
+Altirra models POKEY after leaving INIT, not hardware evidence. v1.2 measures the same way but has not
 been run in Altirra; results from it are welcome. Emulators, even very good ones, are not
 hardware: only a real chip settles it. See the write-up's
 [Altirra note](https://github.com/MarkHawk/battlezone-score-bug/blob/main/docs/altirra-check.md).
