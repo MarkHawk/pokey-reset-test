@@ -158,11 +158,11 @@ timing.
 
 ## Hall of POKEYs
 
-**Chips tested: 0 · Innocent: 0 · Matches: 0 · Other behaviour: 0**
+**Chips tested: 1 · Innocent: 0 · Matches: 1 · Other behaviour: 0**
 
-| Who | Machine | PAL/NTSC | Result |
-|---|---|---|---|
-| | | | |
+| # | Who | Machine | PAL/NTSC | Verdict | Readings (clock:value) | Link |
+|---|---|---|---|---|---|---|
+| 1 | Avery Lee | Atari 130XE (ATR) | NTSC | MATCH, ALTIRRA-LIKE +7 (VAR:0; deep scan TEMP1 = `$88` in 524,288 of 1,048,576) | 94:`$8F` 95:`$C7` 96:`$63` 219:`$1F` 221:`$C7` | [AtariAge, comment 5938680](https://forums.atariage.com/topic/395675-can-your-atari-8-bit-help-solve-a-1980-battlezone-arcade-mystery-30-second-pokey-test/) |
 
 Thank you to everyone who runs it.
 
