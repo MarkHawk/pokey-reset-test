@@ -176,6 +176,18 @@ starts again. To finish, switch the computer off.
 Please run it on a stock machine: CPU accelerators and 65C816 upgrades change the timing, and the
 result would mean nothing.
 
+## Prior art and new contributions
+
+| Finding | Novelty / contribution | Evidence |
+|---|---|---|
+| POKEY's polynomial generators and INIT reset behaviour | 📚 Prior art / expert contribution (Avery Lee and the Altirra Hardware Reference Manual) | Established hardware model; not claimed as a new discovery |
+| Battlezone's specific reset sequence and dangerous TEMP1 condition | ★ **New analysis** in the companion Battlezone investigation | Cycle-counted code and emulator experiments |
+| Cycle-timed Atari 8-bit sweep, deep scan and result format | ◆ **Original diagnostic tool** designed here for this particular arcade investigation | Timing audit and emulator tests |
+| +7 timing offset and TEMP1=$88 on an NTSC 130XE | ★ **New evidence for the Battlezone investigation**, measured by Avery Lee | One physical Atari home computer; not a measurement of the arcade cabinet, and not a claim that the offset was previously unknown to Altirra's author |
+| Battlezone exposure at +7 | ◆ **New inference** from the cabinet schematic and measured timing | Direct arcade-board validation still open |
+
+★ identifies a specific contribution to this investigation, not assured worldwide priority; ◆ identifies new analysis or tooling rather than a newly discovered hardware property.
+
 ## The technical bit
 
 ### What it measures
