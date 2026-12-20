@@ -176,6 +176,18 @@ starts again. To finish, switch the computer off.
 Please run it on a stock machine: CPU accelerators and 65C816 upgrades change the timing, and the
 result would mean nothing.
 
+## What was already known, and what's new
+
+| Finding | Prior art / new discoveries | Evidence |
+|---|---|---|
+| POKEY's generators and INIT behaviour | Previously known (Avery Lee and the Altirra Hardware Reference Manual) | Established hardware behaviour |
+| Battlezone's reset sequence and TEMP1=$88 condition | **★ New:** part of the Battlezone investigation | Game code and MAME |
+| The Atari 8-bit test program | **New research:** a tool written for this investigation | Timing checks and emulator tests |
+| +7 offset and TEMP1=$88 on a 130XE | **New evidence:** Avery Lee's measurement | One real Atari computer |
+| Battlezone's +7 offset | **New research:** follows from the schematic | Still to be checked on the arcade board |
+
+The new results relate to the Battlezone investigation; they aren't claims to have discovered how POKEY works.
+
 ## The technical bit
 
 ### What it measures
